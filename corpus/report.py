@@ -1,14 +1,8 @@
-"""Render the public-corpus benchmark results as a Markdown report.
+"""Render provenance-verified public-corpus results as Markdown.
 
-Reads ``corpus/results/<profile>.json`` and prints a BENCHMARK.md-style
-section: per-file table, aggregate byte sum, per-file mean, worst case, and
-win count. With ``--write`` the section is spliced into BENCHMARK.md between
-the ``PUBLIC-CORPUS`` markers, so refreshing the published numbers is a
-single command after new results land.
-
-Usage:
-    python corpus/report.py                  # print the lite section
-    python corpus/report.py --write          # splice into BENCHMARK.md
+The held-out ``eval`` split is the only headline metric. Training and combined
+figures remain visible as diagnostics and coverage information. ``--write``
+refuses incomplete, stale-schema, or non-lossless result sets.
 """
 
 from __future__ import annotations
@@ -21,82 +15,158 @@ from pathlib import Path
 CORPUS_DIR = Path(__file__).resolve().parent
 REPO_ROOT = CORPUS_DIR.parent
 RESULTS_DIR = CORPUS_DIR / "results"
+MANIFEST_PATH = CORPUS_DIR / "manifest.json"
 BENCHMARK_PATH = REPO_ROOT / "BENCHMARK.md"
 
 BEGIN_MARKER = "<!-- PUBLIC-CORPUS:BEGIN -->"
 END_MARKER = "<!-- PUBLIC-CORPUS:END -->"
+RESULT_SCHEMA = "blc1-benchmark-result/2"
+
+
+def result_failure(result: dict) -> str | None:
+    """Return why one result is not publishable, or None when it is valid."""
+
+    if "error" in result:
+        return str(result["error"])
+    if result.get("blc1", {}).get("roundtrip_ok") is not True:
+        return "BLC1 round trip was not verified"
+    if result.get("seven_zip", {}).get("roundtrip_ok") is not True:
+        return "7-Zip round trip was not verified"
+    provenance = result.get("provenance")
+    if not isinstance(provenance, dict) or provenance.get("schema") != RESULT_SCHEMA:
+        return "missing current benchmark provenance"
+    if not isinstance(result.get("cache_key"), str):
+        return "missing benchmark cache key"
+    return None
+
+
+def validation_errors(results: list[dict], entries: list[dict]) -> list[str]:
+    """Return all completeness and integrity failures for a selected profile."""
+
+    by_id = {result.get("id"): result for result in results}
+    errors: list[str] = []
+    for entry in entries:
+        result = by_id.get(entry["id"])
+        if result is None:
+            errors.append(f"{entry['id']}: result is missing")
+            continue
+        failure = result_failure(result)
+        if failure is not None:
+            errors.append(f"{entry['id']}: {failure}")
+            continue
+        if result.get("input_sha256") != entry["sha256"]:
+            errors.append(f"{entry['id']}: result input hash does not match manifest")
+    return errors
+
+
+def _summary_lines(title: str, results: list[dict], purpose: str) -> list[str]:
+    """Render one deterministic metric group."""
+
+    if not results:
+        return [f"### {title}", "", "No completed entries.", ""]
+    total_in = sum(result["input_size"] for result in results)
+    total_blc1 = sum(result["blc1"]["size"] for result in results)
+    total_7z = sum(result["seven_zip"]["size"] for result in results)
+    aggregate = (total_blc1 - total_7z) / total_7z * 100
+    mean = sum(result["delta_pct"] for result in results) / len(results)
+    worst = max(results, key=lambda result: result["delta_pct"])
+    best = min(results, key=lambda result: result["delta_pct"])
+    wins = sum(result["delta_pct"] < 0 for result in results)
+    return [
+        f"### {title}",
+        "",
+        purpose,
+        "",
+        f"- Samples: {len(results)}; BLC1 wins: {wins}/{len(results)}.",
+        f"- Input: {total_in:,} bytes.",
+        f"- Aggregate: BLC1 {total_blc1:,} vs 7-Zip {total_7z:,}: "
+        f"**{aggregate:+.3f}%**.",
+        f"- Mean per-file delta: {mean:+.3f}%.",
+        f"- Worst: {worst['id']} at {worst['delta_pct']:+.3f}%; "
+        f"best: {best['id']} at {best['delta_pct']:+.3f}%.",
+        "",
+    ]
 
 
 def render_section(results: list[dict], profile: str) -> str:
-    ok = [r for r in results if "error" not in r and r["blc1"]["roundtrip_ok"]]
-    failed = [r for r in results if "error" in r]
+    """Render a complete public-corpus Markdown section."""
+
+    manifest = {
+        entry["id"]: entry
+        for entry in json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))["entries"]
+    }
+    ok = [result for result in results if result_failure(result) is None]
+    failed = [result for result in results if result_failure(result) is not None]
     lines = [
         BEGIN_MARKER,
         "",
         f"## Public corpus ({profile} profile)",
         "",
-        "Every file below is fetched and hash-verified by `corpus/fetch.py` from",
-        "pinned upstream releases; see `corpus/manifest.json` for versions,",
-        "licenses, and toolchain evidence. Baseline: 7-Zip 26.06 with",
-        "`7z a -t7z -mx=9 -m0=BCJ -m1=LZMA2`. Every BLC1 archive was decoded",
-        "and matched byte-for-byte against its input.",
+        "Every input is fetched from a pinned upstream release and verified against",
+        "`corpus/manifest.json`. Both BLC1 and the 7-Zip baseline are decoded and",
+        "SHA-256 checked. Cache reuse is bound to input hashes, codec sources,",
+        "dependencies, settings, and the exact 7-Zip executable.",
         "",
     ]
-    if not ok:
-        lines.append("No completed results yet.")
-    else:
+    eval_results = [result for result in ok if result["split"] == "eval"]
+    train_results = [result for result in ok if result["split"] == "train"]
+    lines += _summary_lines(
+        "Held-out evaluation — headline",
+        eval_results,
+        "These project families are excluded from codec and parameter tuning.",
+    )
+    lines += _summary_lines(
+        "Training split — diagnostic",
+        train_results,
+        "These entries may guide implementation and tuning; they are not the headline.",
+    )
+    lines += _summary_lines(
+        "Combined profile — coverage only",
+        ok,
+        "The combined number describes corpus coverage and is not a held-out claim.",
+    )
+    if ok:
         lines += [
-            "| Entry | Track | Compiler | Input bytes | BLC1 | 7-Zip | BLC1 delta |",
-            "|---|---|---|---:|---:|---:|---:|",
+            "### Per-file results",
+            "",
+            "| Entry | Split | Track | Compiler | Input bytes | BLC1 | 7-Zip | BLC1 delta |",
+            "|---|---|---|---|---:|---:|---:|---:|",
         ]
-        manifest = {
-            e["id"]: e
-            for e in json.loads(
-                (CORPUS_DIR / "manifest.json").read_text(encoding="utf-8")
-            )["entries"]
-        }
-        for r in sorted(ok, key=lambda r: r["input_size"]):
-            entry = manifest[r["id"]]
+        for result in sorted(ok, key=lambda item: item["input_size"]):
+            entry = manifest[result["id"]]
             lines.append(
-                f"| {entry['project']} {entry['version']} | {r['track']} "
-                f"| {entry['compiler']} | {r['input_size']:,} "
-                f"| {r['blc1']['size']:,} | {r['seven_zip']['size']:,} "
-                f"| {r['delta_pct']:+.3f}% |"
+                f"| {entry['project']} {entry['version']} | {result['split']} "
+                f"| {result['track']} | {entry['compiler']} "
+                f"| {result['input_size']:,} | {result['blc1']['size']:,} "
+                f"| {result['seven_zip']['size']:,} "
+                f"| {result['delta_pct']:+.3f}% |"
             )
-        total_in = sum(r["input_size"] for r in ok)
-        total_blc1 = sum(r["blc1"]["size"] for r in ok)
-        total_7z = sum(r["seven_zip"]["size"] for r in ok)
-        aggregate = (total_blc1 - total_7z) / total_7z * 100
-        mean = sum(r["delta_pct"] for r in ok) / len(ok)
-        worst = max(ok, key=lambda r: r["delta_pct"])
-        best = min(ok, key=lambda r: r["delta_pct"])
-        wins = sum(1 for r in ok if r["delta_pct"] < 0)
+        total_encode = sum(result["blc1"]["encode_seconds"] for result in ok)
+        total_7z_encode = sum(result["seven_zip"]["encode_seconds"] for result in ok)
+        provenance = ok[0]["provenance"]
+        revision = provenance.get("codec_revision") or "unavailable"
+        seven_zip = provenance["seven_zip"]
         lines += [
-            f"| **Total** | mixed | mixed | **{total_in:,}** "
-            f"| **{total_blc1:,}** | **{total_7z:,}** | **{aggregate:+.3f}%** |",
             "",
-            f"BLC1 is smaller on {wins} of {len(ok)} samples. "
-            f"Mean per-file delta: {mean:+.3f}%. "
-            f"Worst case: {worst['id']} at {worst['delta_pct']:+.3f}%; "
-            f"best case: {best['id']} at {best['delta_pct']:+.3f}%.",
+            f"Measured encoder wall time: BLC1 {total_encode:.0f}s total vs 7-Zip "
+            f"{total_7z_encode:.1f}s. Timing is environment-specific and is reported, "
+            "not used as a leadership claim.",
             "",
-        ]
-        total_encode = sum(r["blc1"]["encode_seconds"] for r in ok)
-        total_7z_encode = sum(r["seven_zip"]["encode_seconds"] for r in ok)
-        lines += [
-            f"Encoder wall time (research prototype, preset 9): BLC1 "
-            f"{total_encode:.0f}s total vs 7-Zip {total_7z_encode:.1f}s. "
-            "Speed is not yet a published metric; see limitations.",
+            "Provenance: codec revision "
+            f"`{revision[:12]}`, source fingerprint "
+            f"`{provenance['codec_source_sha256'][:12]}…`, Python "
+            f"{provenance['python']}, 7-Zip {seven_zip['version']} "
+            f"(`{seven_zip['sha256'][:12]}…`).",
             "",
         ]
     if failed:
-        lines.append("Failed entries (excluded from the table):")
-        for r in failed:
-            lines.append(f"- {r['id']}: {r['error']}")
+        lines.append("Failed or unverified entries (never included in metrics):")
+        for result in failed:
+            lines.append(f"- {result.get('id', '<unknown>')}: {result_failure(result)}")
         lines.append("")
     lines += [
-        "Entries absent from this table are pending an encoder run; the",
-        "section is regenerated by `corpus/report.py --write`.",
+        "The section is regenerated only from a complete, provenance-verified result set",
+        "by `python corpus/report.py --write`.",
         "",
         END_MARKER,
     ]
@@ -104,6 +174,8 @@ def render_section(results: list[dict], profile: str) -> str:
 
 
 def splice(section: str) -> None:
+    """Replace the generated public-corpus section in BENCHMARK.md."""
+
     text = BENCHMARK_PATH.read_text(encoding="utf-8")
     if BEGIN_MARKER in text and END_MARKER in text:
         head = text.split(BEGIN_MARKER)[0]
@@ -115,6 +187,8 @@ def splice(section: str) -> None:
 
 
 def main() -> int:
+    """Render or write a report, failing closed on incomplete evidence."""
+
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--profile", default="lite", choices=["lite", "full"])
     parser.add_argument("--write", action="store_true", help="splice into BENCHMARK.md")
@@ -124,8 +198,26 @@ def main() -> int:
     if not results_path.exists():
         print(f"no results file: {results_path}", file=sys.stderr)
         return 1
-    results = json.loads(results_path.read_text(encoding="utf-8"))
+    try:
+        results = json.loads(results_path.read_text(encoding="utf-8"))
+        manifest = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        print(f"cannot load benchmark evidence: {error}", file=sys.stderr)
+        return 1
+    entries = [
+        entry
+        for entry in manifest["entries"]
+        if args.profile in entry["profiles"] or args.profile == "full"
+    ]
+    errors = validation_errors(results, entries)
     section = render_section(results, args.profile)
+    if errors:
+        print("report validation failed:", file=sys.stderr)
+        for error in errors:
+            print(f"- {error}", file=sys.stderr)
+        if not args.write:
+            print(section)
+        return 1
     if args.write:
         splice(section)
         print(f"updated {BENCHMARK_PATH}")

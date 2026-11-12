@@ -12,6 +12,7 @@ from bincompress.exceptions import FormatError, IntegrityError
 MEMORY_SIZE = 256 << 20
 _TERMINATOR = b"\xf0BLC1PPM"
 _ORDERS = (8, 16, 20, 24, 32)
+_WORKER_TIMEOUT_SECONDS = 900
 
 
 def _encode_candidate(order: int, framed: bytes) -> bytes | None:
@@ -34,12 +35,16 @@ def _encode_candidate(order: int, framed: bytes) -> bytes | None:
         The verified payload, or None when the candidate fails or crashes.
     """
 
-    completed = subprocess.run(  # noqa: S603 - fixed interpreter and module
-        [sys.executable, "-m", "bincompress._ppmd_worker", str(order)],
-        input=framed,
-        capture_output=True,
-        check=False,
-    )
+    try:
+        completed = subprocess.run(  # noqa: S603 - fixed interpreter and module
+            [sys.executable, "-m", "bincompress._ppmd_worker", str(order)],
+            input=framed,
+            capture_output=True,
+            check=False,
+            timeout=_WORKER_TIMEOUT_SECONDS,
+        )
+    except subprocess.TimeoutExpired:
+        return None
     if completed.returncode != 0:
         return None
     return completed.stdout

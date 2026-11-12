@@ -26,6 +26,8 @@ def main() -> int:
     ]
     parts.append(encoder.flush())
     payload = b"".join(parts)
+    del encoder
+    del parts
     decoder = pyppmd.Ppmd7Decoder(order, MEMORY_SIZE)
     decoded = decoder.decode(payload, len(framed))
     if decoded != framed or not decoder.eof or decoder.unused_data:

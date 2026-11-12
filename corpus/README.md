@@ -12,6 +12,8 @@ python corpus/fetch.py --profile full  # all entries, incl. ARM64 and XL tiers
 python corpus/fetch.py --check         # verify local files, no network
 python corpus/fetch.py --only rg,fd    # subset by id prefix
 python corpus/inspect_toolchain.py     # dump machine type, Rich header, markers
+python corpus/benchmark.py             # verified BLC1 vs pinned 7-Zip baseline
+python corpus/report.py --write        # refresh BENCHMARK.md from valid results
 ```
 
 Downloads land in `corpus/downloads/` (cache), extracted PE files in
@@ -27,6 +29,21 @@ Downloads land in `corpus/downloads/` (cache), extracted PE files in
   changelog note.
 - New entries are added with exact versions and hashes, never with "latest"
   URLs.
+- `fetch.py --check` is non-mutating and returns a non-zero status when any
+  selected file is missing or mismatched.
+
+## Benchmark evidence
+
+- Every benchmark run re-verifies the extracted input before using either a
+  cached or new measurement.
+- Cache keys bind the input and manifest hashes, codec source fingerprint,
+  Python and codec dependencies, exact settings, and the 7-Zip executable
+  version and SHA-256.
+- Both compressors are decoded and SHA-256 checked. Any failed command or
+  round trip makes the benchmark and report exit non-zero.
+- `report.py --write` accepts only a complete result set with current
+  provenance. Held-out `eval` is the headline; `train` and combined metrics
+  are explicitly diagnostic.
 
 ## Profiles and splits
 

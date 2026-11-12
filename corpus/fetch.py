@@ -26,6 +26,7 @@ import subprocess
 import sys
 import urllib.request
 import zipfile
+from dataclasses import dataclass
 from pathlib import Path
 
 CORPUS_DIR = Path(__file__).resolve().parent
@@ -34,7 +35,22 @@ DOWNLOADS_DIR = CORPUS_DIR / "downloads"
 FILES_DIR = CORPUS_DIR / "files"
 
 
+@dataclass(frozen=True)
+class EntryResult:
+    """Outcome of fetching or checking one manifest entry.
+
+    Args:
+        ok: Whether the entry passed every requested check.
+        message: Human-readable status for the command-line report.
+    """
+
+    ok: bool
+    message: str
+
+
 def sha256_file(path: Path) -> str:
+    """Return the lowercase SHA-256 digest of a file."""
+
     digest = hashlib.sha256()
     with path.open("rb") as stream:
         for chunk in iter(lambda: stream.read(1 << 20), b""):
@@ -43,6 +59,8 @@ def sha256_file(path: Path) -> str:
 
 
 def download(url: str, dest: Path) -> None:
+    """Download one HTTPS URL atomically to ``dest``."""
+
     if not url.startswith("https://"):
         raise RuntimeError(f"refusing non-HTTPS corpus URL: {url}")
     request = urllib.request.Request(url, headers={"User-Agent": "blc1-corpus/1.0"})  # noqa: S310 - scheme restricted to https above
@@ -56,6 +74,8 @@ def download(url: str, dest: Path) -> None:
 
 
 def seven_zip_candidates(explicit: str | None) -> list[str]:
+    """Return available 7-Zip executable candidates in priority order."""
+
     found: list[str] = []
     if explicit:
         found.append(explicit)
@@ -101,18 +121,24 @@ def extract_member(
     raise RuntimeError(f"entry {entry['id']}: unsupported archive type {kind!r}")
 
 
-def process_entry(entry: dict, check_only: bool, seven_zip: str | None) -> str:
+def process_entry(entry: dict, check_only: bool, seven_zip: str | None) -> EntryResult:
+    """Fetch or verify one manifest entry.
+
+    Check-only mode is deliberately non-mutating: missing or mismatched files
+    are reported as failures without creating directories or deleting data.
+    """
+
     target = FILES_DIR / entry["file"]
     expected_sha = entry["sha256"]
     if target.exists():
         actual = sha256_file(target)
         if actual == expected_sha and target.stat().st_size == entry["size"]:
-            return "ok (cached, hash verified)"
-        target.unlink()
+            return EntryResult(True, "ok (cached, hash verified)")
         if check_only:
-            return "FAIL (hash mismatch)"
+            return EntryResult(False, "FAIL (hash or size mismatch)")
+        target.unlink()
     if check_only:
-        return "MISSING"
+        return EntryResult(False, "MISSING")
 
     archive_name = entry["url"].rsplit("/", 1)[-1]
     archive_path = DOWNLOADS_DIR / archive_name
@@ -139,10 +165,12 @@ def process_entry(entry: dict, check_only: bool, seven_zip: str | None) -> str:
             f"got {len(payload)} bytes / {digest[:12]}…)"
         )
     target.write_bytes(payload)
-    return "ok (fetched, hash verified)"
+    return EntryResult(True, "ok (fetched, hash verified)")
 
 
 def main() -> int:
+    """Run the corpus fetch/check command and return a process exit code."""
+
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--profile", default="lite", choices=["lite", "full"])
     parser.add_argument("--only", default=None, help="comma-separated id prefixes")
@@ -165,16 +193,18 @@ def main() -> int:
         print("no manifest entries selected")
         return 1
 
-    DOWNLOADS_DIR.mkdir(exist_ok=True)
-    FILES_DIR.mkdir(exist_ok=True)
+    if not args.check:
+        DOWNLOADS_DIR.mkdir(exist_ok=True)
+        FILES_DIR.mkdir(exist_ok=True)
     failures = 0
     for entry in entries:
         try:
-            status = process_entry(entry, args.check, args.seven_zip)
+            result = process_entry(entry, args.check, args.seven_zip)
         except Exception as error:  # report every entry, fail at the end
-            status = f"FAIL ({error})"
+            result = EntryResult(False, f"FAIL ({error})")
+        if not result.ok:
             failures += 1
-        print(f"{entry['id']:>28}: {status}")
+        print(f"{entry['id']:>28}: {result.message}")
     print(f"\n{len(entries) - failures}/{len(entries)} entries verified")
     return 1 if failures else 0
 
