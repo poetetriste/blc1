@@ -112,9 +112,9 @@ The combined number describes corpus coverage and is not a held-out claim.
 | HeidiSQL 12.22 | eval | pe-x64 | Delphi | 25,190,168 | 6,216,848 | 6,496,071 | -4.298% |
 | rclone 1.76.0 | train | pe-x64 | Go (gc) | 85,647,872 | 17,735,730 | 20,401,942 | -13.068% |
 
-Measured encoder wall time: BLC1 3710s total vs 7-Zip 20.4s. Timing is environment-specific and is reported, not used as a leadership claim.
+Measured encoder wall time: BLC1 2076s total vs 7-Zip 17.9s. Timing is environment-specific and is reported, not used as a leadership claim.
 
-Provenance: codec revision `621bcedb080c`, source fingerprint `e6c6d09856e7…`, Python 3.12.16, 7-Zip 26.06 (`dc0493429fe2…`).
+Provenance: codec revision `bfab5b8c60d5`, source fingerprint `1261ffd213c4…`, Python 3.12.16, 7-Zip 26.06 (`dc0493429fe2…`).
 
 The section is regenerated only from a complete, provenance-verified result set
 by `python corpus/report.py --write`.
