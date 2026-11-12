@@ -31,6 +31,7 @@ def _parser() -> argparse.ArgumentParser:
     encode.add_argument("input", type=Path)
     encode.add_argument("output", type=Path)
     encode.add_argument("--preset", type=int, default=9)
+    encode.add_argument("--jobs", type=int, choices=(1, 2), default=2)
 
     decode = subparsers.add_parser("decode", help="decompress a BLC1 file")
     decode.add_argument("input", type=Path)
@@ -39,10 +40,12 @@ def _parser() -> argparse.ArgumentParser:
     bench = subparsers.add_parser("bench", help="compare BLC1 with whole-file XZ")
     bench.add_argument("inputs", type=Path, nargs="+")
     bench.add_argument("--preset", type=int, default=9)
+    bench.add_argument("--jobs", type=int, choices=(1, 2), default=2)
 
     profile = subparsers.add_parser("profile", help="report exact archive composition")
     profile.add_argument("inputs", type=Path, nargs="+")
     profile.add_argument("--preset", type=int, default=9)
+    profile.add_argument("--jobs", type=int, choices=(1, 2), default=2)
     return parser
 
 
@@ -80,18 +83,19 @@ def _write(path: Path, data: bytes) -> None:
     path.write_bytes(data)
 
 
-def _bench(paths: list[Path], preset: int) -> None:
+def _bench(paths: list[Path], preset: int, jobs: int) -> None:
     """Benchmark full archive size and round-trip correctness.
 
     Args:
         paths: Input files.
         preset: Shared LZMA preset.
+        jobs: Number of concurrent LZMA candidate encoders.
     """
 
     for path in paths:
         source = _read(path)
         started = time.perf_counter()
-        archive = compress(source, preset=preset)
+        archive = compress(source, preset=preset, jobs=jobs)
         elapsed = time.perf_counter() - started
         restored = decompress(archive)
         baseline = lzma.compress(source, format=lzma.FORMAT_XZ, preset=preset)
@@ -110,16 +114,17 @@ def _bench(paths: list[Path], preset: int) -> None:
         )
 
 
-def _profile(paths: list[Path], preset: int) -> None:
+def _profile(paths: list[Path], preset: int, jobs: int) -> None:
     """Report archive, segment, and independently coded stream sizes.
 
     Args:
         paths: Input files.
         preset: Shared LZMA preset.
+        jobs: Number of concurrent LZMA candidate encoders.
     """
 
     for path in paths:
-        profile = profile_archive(_read(path), preset=preset)
+        profile = profile_archive(_read(path), preset=preset, jobs=jobs)
         _LOGGER.info(
             "PROFILE file=%s input=%d archive=%d global_header=%d segments=%d",
             path.name,
@@ -163,13 +168,16 @@ def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     try:
         if args.command == "encode":
-            _write(args.output, compress(_read(args.input), preset=args.preset))
+            _write(
+                args.output,
+                compress(_read(args.input), preset=args.preset, jobs=args.jobs),
+            )
         elif args.command == "decode":
             _write(args.output, decompress(_read(args.input)))
         elif args.command == "bench":
-            _bench(args.inputs, args.preset)
+            _bench(args.inputs, args.preset, args.jobs)
         else:
-            _profile(args.inputs, args.preset)
+            _profile(args.inputs, args.preset, args.jobs)
     except (BinCompressError, OSError, ValueError) as error:
         _LOGGER.error("%s", error)
         return 2

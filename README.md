@@ -61,7 +61,7 @@ py -3.12 -m venv .venv
 Compress and restore a file:
 
 ```powershell
-bincompress encode C:\path\to\input.exe output.blc1
+bincompress encode C:\path\to\input.exe output.blc1 --jobs 2
 bincompress decode output.blc1 restored.exe
 ```
 
@@ -71,7 +71,9 @@ Inspect which segments and streams consume the archive:
 bincompress profile C:\path\to\input.exe
 ```
 
-BLC1 refuses to overwrite an existing output path. The current encoder optimizes for
+BLC1 refuses to overwrite an existing output path. The default `--jobs 2` mode evaluates
+two LZMA candidates concurrently for faster encoding. Use `--jobs 1` when minimizing peak
+memory matters more; both modes produce byte-identical archives. The encoder optimizes for
 archive size and can be slow because it evaluates multiple representations.
 
 ## Development
@@ -83,7 +85,7 @@ archive size and can be slow because it evaluates multiple representations.
 .\.venv\Scripts\python.exe -m pytest
 ```
 
-The current suite contains 81 tests covering framing, corruption handling, PE parsing,
+The current suite covers framing, corruption handling, PE parsing,
 instruction transforms, PPMd, preflate, profiling, and exact round trips. Contributions
 should follow [CONTRIBUTING.md](CONTRIBUTING.md), especially the reproducibility rules.
 

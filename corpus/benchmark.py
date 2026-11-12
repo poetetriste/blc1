@@ -132,7 +132,7 @@ def build_provenance(seven_zip: dict) -> dict:
         "logical_cpu_count": os.cpu_count(),
         "seven_zip": seven_zip,
         "settings": {
-            "blc1": ["python", "-m", "bincompress", "encode"],
+            "blc1": ["python", "-m", "bincompress", "encode", "--jobs", "2"],
             "seven_zip": list(SEVEN_ZIP_ARGS),
         },
     }
@@ -188,7 +188,16 @@ def run_blc1(source: Path, workdir: Path) -> dict:
     source_sha = sha256_file(source)
     start = time.perf_counter()
     subprocess.run(  # noqa: S603 - fixed interpreter and module
-        [sys.executable, "-m", "bincompress", "encode", str(source), str(archive)],
+        [
+            sys.executable,
+            "-m",
+            "bincompress",
+            "encode",
+            str(source),
+            str(archive),
+            "--jobs",
+            "2",
+        ],
         check=True,
         capture_output=True,
     )

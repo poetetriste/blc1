@@ -64,14 +64,14 @@ def compress(data: bytes) -> bytes:
     """
 
     framed = data + _TERMINATOR
-    candidates: list[tuple[int, bytes]] = []
+    best: tuple[int, bytes] | None = None
     for order in _ORDERS:
         payload = _encode_candidate(order, framed)
-        if payload is not None:
-            candidates.append((order, payload))
-    if not candidates:
+        if payload is not None and (best is None or len(payload) < len(best[1])):
+            best = (order, payload)
+    if best is None:
         raise FormatError("no PPMd order produced a verifiable stream")
-    order, payload = min(candidates, key=lambda candidate: len(candidate[1]))
+    order, payload = best
     return bytes((order,)) + payload
 
 

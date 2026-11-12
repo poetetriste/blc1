@@ -52,6 +52,23 @@ def test_invalid_preset_is_rejected() -> None:
         compress(b"data", preset=10)
 
 
+@pytest.mark.parametrize("jobs", [0, 3])
+def test_invalid_job_count_is_rejected(jobs: int) -> None:
+    """Only the measured memory-first and balanced worker modes are accepted."""
+
+    with pytest.raises(ValueError, match="jobs"):
+        compress(b"data", jobs=jobs)
+
+
+def test_lzma_worker_modes_are_byte_identical() -> None:
+    """Parallel candidate evaluation cannot change the selected payload."""
+
+    source = bytes(range(256)) * 32 + b"structured payload" * 1024
+    assert _compress_tuned_lzma(source, 9, jobs=1) == _compress_tuned_lzma(
+        source, 9, jobs=2
+    )
+
+
 def test_truncated_archive_is_rejected() -> None:
     """Every truncation of a non-empty payload is rejected."""
 

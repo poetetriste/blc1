@@ -71,7 +71,7 @@ def validation_errors(results: list[dict], entries: list[dict]) -> list[str]:
         name: importlib.metadata.version(name) for name in ("iced-x86", "pyppmd")
     }
     expected_settings = {
-        "blc1": ["python", "-m", "bincompress", "encode"],
+        "blc1": ["python", "-m", "bincompress", "encode", "--jobs", "2"],
         "seven_zip": list(SEVEN_ZIP_ARGS),
     }
     for entry in entries:

@@ -90,12 +90,13 @@ def _profile_streams(
     )
 
 
-def profile_archive(data: bytes, *, preset: int = 9) -> ArchiveProfile:
+def profile_archive(data: bytes, *, preset: int = 9, jobs: int = 2) -> ArchiveProfile:
     """Compress bytes and return exact accounting for the selected archive.
 
     Args:
         data: Input bytes.
         preset: LZMA preset from zero through nine.
+        jobs: Number of concurrent LZMA candidate encoders.
 
     Raises:
         FormatError: If the internally produced archive is inconsistent.
@@ -104,7 +105,7 @@ def profile_archive(data: bytes, *, preset: int = 9) -> ArchiveProfile:
         Complete archive, segment, and internal-stream size accounting.
     """
 
-    archive = compress(data, preset=preset)
+    archive = compress(data, preset=preset, jobs=jobs)
     if len(archive) < _HEADER.size:
         raise FormatError("profiled archive header is truncated")
     _, original_size, _, segment_count = _HEADER.unpack_from(archive)

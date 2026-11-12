@@ -5,6 +5,8 @@ from __future__ import annotations
 import hashlib
 import lzma
 import struct
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from enum import IntEnum
 
@@ -81,6 +83,17 @@ class EncodedSegment:
     preset: int
     original_size: int
     payload: bytes
+
+
+@dataclass(frozen=True, slots=True)
+class _X86MultiplexPlan:
+    """Shared transformed streams for the LZMA and PPMd skeleton candidates."""
+
+    bitness: int
+    skeleton: bytes
+    value_sizes: tuple[int, ...]
+    transform_ids: tuple[int, ...]
+    constants_payload: bytes
 
 
 def _filters(method: Method, preset: int) -> list[dict[str, int]]:
@@ -232,26 +245,64 @@ def _tuned_bcj_filters(preset: int, lc: int, pb: int) -> list[dict[str, int]]:
     ]
 
 
-def _compress_tuned_bcj(data: bytes, preset: int) -> bytes:
-    """Choose the smallest literal/position context for BCJ-filtered bytes."""
+def _compress_best_context(
+    data: bytes,
+    preset: int,
+    filter_builder: Callable[[int, int, int], list[dict[str, int]]],
+    jobs: int = 2,
+) -> tuple[int, int, bytes]:
+    """Compress with every lc/pb pair while retaining only the current winner.
 
-    candidates = [
-        (
-            len(
-                payload := lzma.compress(
+    Iteration and tie-breaking match the previous tuple-based ``min`` exactly:
+    smaller payload first, then smaller ``lc``, then smaller ``pb``.
+    """
+
+    if jobs not in (1, 2):
+        raise ValueError("jobs must be one or two")
+    settings = [(lc, pb) for lc in range(5) for pb in range(5)]
+    best: tuple[int, int, int, bytes] | None = None
+    if jobs == 1:
+        for lc, pb in settings:
+            payload = lzma.compress(
+                data,
+                format=lzma.FORMAT_RAW,
+                filters=filter_builder(preset, lc, pb),
+            )
+            candidate = (len(payload), lc, pb, payload)
+            if best is None or candidate[:3] < best[:3]:
+                best = candidate
+        if best is None:  # pragma: no cover - fixed non-empty parameter grid
+            raise RuntimeError("LZMA context grid is empty")
+        _, lc, pb, payload = best
+        return lc, pb, payload
+
+    with ThreadPoolExecutor(max_workers=2, thread_name_prefix="blc1-lzma") as executor:
+        for offset in range(0, len(settings), 2):
+            batch = settings[offset : offset + 2]
+            futures = [
+                executor.submit(
+                    lzma.compress,
                     data,
                     format=lzma.FORMAT_RAW,
-                    filters=_tuned_bcj_filters(preset, lc, pb),
+                    filters=filter_builder(preset, lc, pb),
                 )
-            ),
-            lc,
-            pb,
-            payload,
-        )
-        for lc in range(5)
-        for pb in range(5)
-    ]
-    _, lc, pb, payload = min(candidates)
+                for lc, pb in batch
+            ]
+            for (lc, pb), future in zip(batch, futures, strict=True):
+                payload = future.result()
+                candidate = (len(payload), lc, pb, payload)
+                if best is None or candidate[:3] < best[:3]:
+                    best = candidate
+    if best is None:  # pragma: no cover - fixed non-empty parameter grid
+        raise RuntimeError("LZMA context grid is empty")
+    _, lc, pb, payload = best
+    return lc, pb, payload
+
+
+def _compress_tuned_bcj(data: bytes, preset: int, jobs: int = 2) -> bytes:
+    """Choose the smallest literal/position context for BCJ-filtered bytes."""
+
+    lc, pb, payload = _compress_best_context(data, preset, _tuned_bcj_filters, jobs)
     return _TUNED_BCJ_HEADER.pack(lc, pb) + payload
 
 
@@ -277,26 +328,10 @@ def _decompress_tuned_bcj(payload: bytes, preset: int, expected_size: int) -> by
     return result
 
 
-def _compress_tuned_lzma(data: bytes, preset: int) -> bytes:
+def _compress_tuned_lzma(data: bytes, preset: int, jobs: int = 2) -> bytes:
     """Compress transformed bytes with the best LZMA context settings."""
 
-    candidates = [
-        (
-            len(
-                payload := lzma.compress(
-                    data,
-                    format=lzma.FORMAT_RAW,
-                    filters=_instruction_filters(preset, lc, pb),
-                )
-            ),
-            lc,
-            pb,
-            payload,
-        )
-        for lc in range(5)
-        for pb in range(5)
-    ]
-    _, lc, pb, payload = min(candidates)
+    lc, pb, payload = _compress_best_context(data, preset, _instruction_filters, jobs)
     return _TUNED_BCJ_HEADER.pack(lc, pb) + payload
 
 
@@ -415,14 +450,14 @@ def _inverse_transform_words(
     return b"".join(value.to_bytes(width, "little") for value in output)
 
 
-def _compress_x86_multiplexed(
-    data: bytes, bitness: int, preset: int, *, ppmd_skeleton: bool = False
-) -> bytes:
-    """Compress instruction skeleton and transformed constants independently."""
+def _prepare_x86_multiplexed(
+    data: bytes, bitness: int, preset: int, jobs: int = 2
+) -> _X86MultiplexPlan | None:
+    """Prepare transforms shared by both multiplexed skeleton codecs."""
 
     streams = split_instruction_constants(data, bitness)
     if not any(streams.constants):
-        return b""
+        return None
     transform_ids: list[int] = []
     transformed_values: list[bytes] = []
     proxy_filters = _instruction_filters(preset, 3, 0)
@@ -443,19 +478,50 @@ def _compress_x86_multiplexed(
         transform_ids.append(transform_id)
         transformed_values.append(transformed)
 
+    return _X86MultiplexPlan(
+        bitness=bitness,
+        skeleton=streams.skeleton,
+        value_sizes=tuple(len(value) for value in streams.constants),
+        transform_ids=tuple(transform_ids),
+        constants_payload=_compress_tuned_lzma(
+            b"".join(transformed_values), preset, jobs
+        ),
+    )
+
+
+def _encode_x86_multiplexed(
+    plan: _X86MultiplexPlan, preset: int, *, ppmd_skeleton: bool, jobs: int = 2
+) -> bytes:
+    """Encode one prepared multiplex plan with the selected skeleton codec."""
+
     skeleton_payload = (
-        compress_ppmd(streams.skeleton)
+        compress_ppmd(plan.skeleton)
         if ppmd_skeleton
-        else _compress_tuned_lzma(streams.skeleton, preset)
+        else _compress_tuned_lzma(plan.skeleton, preset, jobs)
     )
-    constants_payload = _compress_tuned_lzma(b"".join(transformed_values), preset)
     header = _X86_MULTIPLEX_HEADER.pack(
-        bitness,
+        plan.bitness,
         len(skeleton_payload),
-        *(len(value) for value in streams.constants),
-        *transform_ids,
+        *plan.value_sizes,
+        *plan.transform_ids,
     )
-    return header + skeleton_payload + constants_payload
+    return header + skeleton_payload + plan.constants_payload
+
+
+def _compress_x86_multiplexed(
+    data: bytes,
+    bitness: int,
+    preset: int,
+    *,
+    ppmd_skeleton: bool = False,
+    jobs: int = 2,
+) -> bytes:
+    """Compress instruction skeleton and transformed constants independently."""
+
+    plan = _prepare_x86_multiplexed(data, bitness, preset, jobs)
+    if plan is None:
+        return b""
+    return _encode_x86_multiplexed(plan, preset, ppmd_skeleton=ppmd_skeleton, jobs=jobs)
 
 
 def _decompress_x86_multiplexed(
@@ -515,6 +581,7 @@ def _compress_pointer_section(
     pointer_width: int,
     image_base: int,
     preset: int,
+    jobs: int = 2,
 ) -> bytes:
     """Compress a section skeleton plus relocation-identified pointer streams."""
 
@@ -544,9 +611,9 @@ def _compress_pointer_section(
     transformed_values = _transform_words(
         bytes(values), pointer_width, _ConstantTransform.DELTA_TRANSPOSE
     )
-    skeleton_payload = _compress_tuned_lzma(bytes(skeleton), preset)
+    skeleton_payload = _compress_tuned_lzma(bytes(skeleton), preset, jobs)
     pointer_payload = _compress_tuned_lzma(
-        transformed_positions + transformed_values, preset
+        transformed_positions + transformed_values, preset, jobs
     )
     return (
         _POINTER_SECTION_HEADER.pack(
@@ -614,7 +681,9 @@ def _decompress_pointer_section(
     return bytes(skeleton)
 
 
-def _compress_x86_instructions(data: bytes, bitness: int, preset: int) -> bytes:
+def _compress_x86_instructions(
+    data: bytes, bitness: int, preset: int, jobs: int = 2
+) -> bytes:
     """Compress a zeroed instruction skeleton and typed constant streams.
 
     Args:
@@ -631,23 +700,9 @@ def _compress_x86_instructions(data: bytes, bitness: int, preset: int) -> bytes:
     if not any(values):
         return b""
     transformed = streams.skeleton + b"".join(values)
-    candidates = [
-        (
-            len(
-                payload := lzma.compress(
-                    transformed,
-                    format=lzma.FORMAT_RAW,
-                    filters=_instruction_filters(preset, lc, pb),
-                )
-            ),
-            lc,
-            pb,
-            payload,
-        )
-        for lc in range(5)
-        for pb in range(5)
-    ]
-    _, lc, pb, payload = min(candidates)
+    lc, pb, payload = _compress_best_context(
+        transformed, preset, _instruction_filters, jobs
+    )
     header = _X86_INSTRUCTION_HEADER.pack(
         bitness,
         lc,
@@ -774,11 +829,20 @@ def _decompress_with(
     return result
 
 
+def _prefer_smaller(
+    current: tuple[Method, bytes], candidate: tuple[Method, bytes]
+) -> tuple[Method, bytes]:
+    """Keep the first representation having the smallest payload."""
+
+    return candidate if len(candidate[1]) < len(current[1]) else current
+
+
 def _choose_encoding(
     data: bytes,
     segment: Segment,
     preset: int,
     pointer_offsets: tuple[int, ...] = (),
+    jobs: int = 2,
 ) -> EncodedSegment:
     """Choose the smallest available representation for a segment.
 
@@ -787,67 +851,86 @@ def _choose_encoding(
         segment: Segment metadata.
         preset: LZMA preset.
         pointer_offsets: Relocation-identified pointers within the segment.
+        jobs: Number of concurrent LZMA candidate encoders.
 
     Returns:
         Best encoded representation.
     """
 
     original = data[segment.offset : segment.offset + segment.size]
-    candidates = [
-        (Method.RAW, original),
-        (Method.LZMA2, _compress_with(Method.LZMA2, original, preset)),
-    ]
+    best = (Method.RAW, original)
+    best = _prefer_smaller(
+        best, (Method.LZMA2, _compress_with(Method.LZMA2, original, preset))
+    )
     if segment.executable and segment.x86_bitness and original:
-        candidates.append(
-            (Method.X86_LZMA2, _compress_with(Method.X86_LZMA2, original, preset))
+        best = _prefer_smaller(
+            best,
+            (Method.X86_LZMA2, _compress_with(Method.X86_LZMA2, original, preset)),
         )
-        candidates.append(
-            (Method.X86_TUNED_LZMA2, _compress_tuned_bcj(original, preset))
+        best = _prefer_smaller(
+            best,
+            (Method.X86_TUNED_LZMA2, _compress_tuned_bcj(original, preset, jobs)),
         )
         x86_streams = _compress_x86_streams(original, preset)
         if x86_streams:
-            candidates.append((Method.X86_STREAMS_LZMA2, x86_streams))
+            best = _prefer_smaller(best, (Method.X86_STREAMS_LZMA2, x86_streams))
+        del x86_streams
         x86_instructions = _compress_x86_instructions(
-            original, segment.x86_bitness, preset
+            original, segment.x86_bitness, preset, jobs
         )
         if x86_instructions:
-            candidates.append((Method.X86_INSTRUCTIONS_LZMA2, x86_instructions))
-        x86_multiplexed = _compress_x86_multiplexed(
-            original, segment.x86_bitness, preset
+            best = _prefer_smaller(
+                best, (Method.X86_INSTRUCTIONS_LZMA2, x86_instructions)
+            )
+        del x86_instructions
+        multiplex_plan = _prepare_x86_multiplexed(
+            original, segment.x86_bitness, preset, jobs
         )
-        if x86_multiplexed:
-            candidates.append((Method.X86_MULTIPLEX_LZMA2, x86_multiplexed))
+        if multiplex_plan is not None:
+            x86_multiplexed = _encode_x86_multiplexed(
+                multiplex_plan, preset, ppmd_skeleton=False, jobs=jobs
+            )
+            best = _prefer_smaller(best, (Method.X86_MULTIPLEX_LZMA2, x86_multiplexed))
+            del x86_multiplexed
             try:
-                x86_ppmd = _compress_x86_multiplexed(
-                    original,
-                    segment.x86_bitness,
-                    preset,
-                    ppmd_skeleton=True,
+                x86_ppmd = _encode_x86_multiplexed(
+                    multiplex_plan, preset, ppmd_skeleton=True, jobs=jobs
                 )
             except FormatError:
                 # No PPMd order produced a verifiable stream for this skeleton.
                 x86_ppmd = b""
             if x86_ppmd:
-                candidates.append((Method.X86_MULTIPLEX_PPMD, x86_ppmd))
+                best = _prefer_smaller(best, (Method.X86_MULTIPLEX_PPMD, x86_ppmd))
+            del x86_ppmd
+        del multiplex_plan
     elif segment.name == ".pdata" and segment.x86_bitness == 64 and original:
-        candidates.append(
-            (Method.PDATA_LZMA2, _compress_tuned_lzma(encode_pdata(original), preset))
+        best = _prefer_smaller(
+            best,
+            (
+                Method.PDATA_LZMA2,
+                _compress_tuned_lzma(encode_pdata(original), preset, jobs),
+            ),
         )
     elif segment.name == ".reloc" and original:
         relocations = encode_relocations(original)
         if relocations is not None:
-            candidates.append(
-                (Method.RELOC_LZMA2, _compress_tuned_lzma(relocations, preset))
+            best = _prefer_smaller(
+                best,
+                (
+                    Method.RELOC_LZMA2,
+                    _compress_tuned_lzma(relocations, preset, jobs),
+                ),
             )
     if segment.name in (".rdata", ".rsrc") and original and len(original) % 2 == 0:
-        candidates.append(
+        best = _prefer_smaller(
+            best,
             (
                 Method.TRANSPOSE2_LZMA2,
-                _compress_tuned_lzma(_transpose_words(original, 2), preset),
-            )
+                _compress_tuned_lzma(_transpose_words(original, 2), preset, jobs),
+            ),
         )
     if segment.name == ".rsrc" and original and preflate_is_available():
-        candidates.append((Method.PREFLATE, compress_preflate(original)))
+        best = _prefer_smaller(best, (Method.PREFLATE, compress_preflate(original)))
     if (
         pointer_offsets
         and segment.x86_bitness in (32, 64)
@@ -859,9 +942,11 @@ def _choose_encoding(
             segment.x86_bitness // 8,
             segment.image_base,
             preset,
+            jobs,
         )
-        candidates.append((Method.POINTERS_LZMA2, pointer_payload))
-    method, payload = min(candidates, key=lambda candidate: len(candidate[1]))
+        best = _prefer_smaller(best, (Method.POINTERS_LZMA2, pointer_payload))
+        del pointer_payload
+    method, payload = best
     stored_preset = preset if method is not Method.RAW else 0
     return EncodedSegment(segment.name, method, stored_preset, len(original), payload)
 
@@ -891,30 +976,35 @@ def _serialize(data: bytes, encoded: list[EncodedSegment]) -> bytes:
 
 
 def _choose_whole_file_encoding(
-    data: bytes, bitness: int, preset: int
+    data: bytes, bitness: int, preset: int, jobs: int = 2
 ) -> EncodedSegment:
     """Choose a whole-file fallback without semantic instruction decoding."""
 
-    candidates = [
-        (Method.RAW, data),
-        (Method.LZMA2, _compress_with(Method.LZMA2, data, preset)),
-        (Method.X86_LZMA2, _compress_with(Method.X86_LZMA2, data, preset)),
-        (Method.X86_TUNED_LZMA2, _compress_tuned_bcj(data, preset)),
-    ]
-    method, payload = min(candidates, key=lambda candidate: len(candidate[1]))
+    best = (Method.RAW, data)
+    best = _prefer_smaller(
+        best, (Method.LZMA2, _compress_with(Method.LZMA2, data, preset))
+    )
+    best = _prefer_smaller(
+        best, (Method.X86_LZMA2, _compress_with(Method.X86_LZMA2, data, preset))
+    )
+    best = _prefer_smaller(
+        best, (Method.X86_TUNED_LZMA2, _compress_tuned_bcj(data, preset, jobs))
+    )
+    method, payload = best
     stored_preset = preset if method is not Method.RAW else 0
     return EncodedSegment("file", method, stored_preset, len(data), payload)
 
 
-def compress(data: bytes, *, preset: int = 9) -> bytes:
+def compress(data: bytes, *, preset: int = 9, jobs: int = 2) -> bytes:
     """Compress arbitrary bytes into a self-contained BLC1 archive.
 
     Args:
         data: Input bytes.
         preset: LZMA preset from zero through nine.
+        jobs: Concurrent LZMA candidate encoders; one minimizes memory, two is faster.
 
     Raises:
-        ValueError: If the preset is outside the supported range.
+        ValueError: If the preset or job count is outside the supported range.
 
     Returns:
         Complete BLC1 archive bytes.
@@ -922,11 +1012,14 @@ def compress(data: bytes, *, preset: int = 9) -> bytes:
 
     if not 0 <= preset <= 9:
         raise ValueError("preset must be between 0 and 9")
+    if jobs not in (1, 2):
+        raise ValueError("jobs must be one or two")
     try:
         segments = parse_pe_segments(data)
     except FormatError:
         encoded = [
-            _choose_encoding(data, segment, preset) for segment in generic_segment(data)
+            _choose_encoding(data, segment, preset, jobs=jobs)
+            for segment in generic_segment(data)
         ]
         return _serialize(data, encoded)
 
@@ -962,15 +1055,19 @@ def compress(data: bytes, *, preset: int = 9) -> bytes:
             segment,
             preset,
             pointer_offsets_by_file_offset.get(segment.offset, ()),
+            jobs,
         )
         for segment in segments
     ]
-    archives = [_serialize(data, encoded)]
+    best_archive = _serialize(data, encoded)
+    del encoded
     if bitness and data:
-        archives.append(
-            _serialize(data, [_choose_whole_file_encoding(data, bitness, preset)])
+        whole_file_archive = _serialize(
+            data, [_choose_whole_file_encoding(data, bitness, preset, jobs)]
         )
-    return min(archives, key=len)
+        if len(whole_file_archive) < len(best_archive):
+            best_archive = whole_file_archive
+    return best_archive
 
 
 def decompress(archive: bytes) -> bytes:

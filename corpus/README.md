@@ -16,6 +16,9 @@ python corpus/benchmark.py             # verified BLC1 vs pinned 7-Zip baseline
 python corpus/report.py --write        # refresh BENCHMARK.md from valid results
 ```
 
+The benchmark records and explicitly invokes BLC1 with `--jobs 2`. For local
+memory-constrained runs, the CLI also supports `--jobs 1`; archive bytes are identical.
+
 Downloads land in `corpus/downloads/` (cache), extracted PE files in
 `corpus/files/`. Both directories are gitignored. MSI entries (7-Zip) need a
 `7z` binary: pass `--seven-zip <path>` or put `7z` on PATH.
