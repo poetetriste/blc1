@@ -8,9 +8,30 @@ refuses incomplete, stale-schema, or non-lossless result sets.
 from __future__ import annotations
 
 import argparse
+import importlib.metadata
 import json
+import platform
 import sys
 from pathlib import Path
+
+if __package__:
+    from corpus.benchmark import (
+        EXPECTED_SEVEN_ZIP_VERSION,
+        RESULT_SCHEMA,
+        SEVEN_ZIP_ARGS,
+        cache_key,
+        codec_source_fingerprint,
+        sha256_file,
+    )
+else:
+    from benchmark import (  # type: ignore[no-redef]
+        EXPECTED_SEVEN_ZIP_VERSION,
+        RESULT_SCHEMA,
+        SEVEN_ZIP_ARGS,
+        cache_key,
+        codec_source_fingerprint,
+        sha256_file,
+    )
 
 CORPUS_DIR = Path(__file__).resolve().parent
 REPO_ROOT = CORPUS_DIR.parent
@@ -20,7 +41,6 @@ BENCHMARK_PATH = REPO_ROOT / "BENCHMARK.md"
 
 BEGIN_MARKER = "<!-- PUBLIC-CORPUS:BEGIN -->"
 END_MARKER = "<!-- PUBLIC-CORPUS:END -->"
-RESULT_SCHEMA = "blc1-benchmark-result/2"
 
 
 def result_failure(result: dict) -> str | None:
@@ -45,6 +65,15 @@ def validation_errors(results: list[dict], entries: list[dict]) -> list[str]:
 
     by_id = {result.get("id"): result for result in results}
     errors: list[str] = []
+    current_source_sha = codec_source_fingerprint()
+    current_manifest_sha = sha256_file(MANIFEST_PATH)
+    current_dependencies = {
+        name: importlib.metadata.version(name) for name in ("iced-x86", "pyppmd")
+    }
+    expected_settings = {
+        "blc1": ["python", "-m", "bincompress", "encode"],
+        "seven_zip": list(SEVEN_ZIP_ARGS),
+    }
     for entry in entries:
         result = by_id.get(entry["id"])
         if result is None:
@@ -56,6 +85,22 @@ def validation_errors(results: list[dict], entries: list[dict]) -> list[str]:
             continue
         if result.get("input_sha256") != entry["sha256"]:
             errors.append(f"{entry['id']}: result input hash does not match manifest")
+            continue
+        provenance = result["provenance"]
+        if provenance.get("codec_source_sha256") != current_source_sha:
+            errors.append(f"{entry['id']}: result is stale for current codec sources")
+        if provenance.get("manifest_sha256") != current_manifest_sha:
+            errors.append(f"{entry['id']}: result is stale for current manifest")
+        if provenance.get("python") != platform.python_version():
+            errors.append(f"{entry['id']}: result uses a different Python version")
+        if provenance.get("dependencies") != current_dependencies:
+            errors.append(f"{entry['id']}: result uses different codec dependencies")
+        if provenance.get("settings") != expected_settings:
+            errors.append(f"{entry['id']}: result uses different benchmark settings")
+        if provenance.get("seven_zip", {}).get("version") != EXPECTED_SEVEN_ZIP_VERSION:
+            errors.append(f"{entry['id']}: result uses a different 7-Zip version")
+        if result.get("cache_key") != cache_key(entry, provenance):
+            errors.append(f"{entry['id']}: result cache key is invalid")
     return errors
 
 

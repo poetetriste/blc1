@@ -1,37 +1,59 @@
 [
   {
-    "id": "fd-x64",
-    "track": "pe-x64",
-    "tier": "M",
-    "split": "eval",
-    "input_size": 4163584,
-    "blc1": {
-      "size": 916563,
-      "encode_seconds": 135.99,
-      "decode_seconds": 1.51,
-      "roundtrip_ok": true
-    },
-    "seven_zip": {
-      "size": 1107137,
-      "encode_seconds": 0.34
-    },
-    "delta_pct": -17.213
-  },
-  {
     "id": "7zip-x64",
     "track": "pe-x64",
     "tier": "M",
     "split": "train",
     "input_size": 574464,
+    "input_sha256": "dc0493429fe28136fcb177a0e77c9875cbb3b0bff5f2f8eeba4df302e98cef76",
+    "cache_key": "8e13dcdc63d005b8a53a0f4999f1b221729f89d4d841eca0e895a40a34eb0b2d",
+    "provenance": {
+      "schema": "blc1-benchmark-result/2",
+      "generated_at_utc": "2026-11-12T11:40:17.095903+00:00",
+      "codec_revision": "621bcedb080c06091886fe2cff629764b86c0983",
+      "working_tree_dirty": false,
+      "codec_source_sha256": "e6c6d09856e7d70198594d59d850d9d52bcf321b8ca509a12ff280626ba0e0a3",
+      "manifest_sha256": "9e2684c3b0cb32011f5304bc997764ec48bc1872f81cbc57aa333063fa8ddc93",
+      "python": "3.12.16",
+      "dependencies": {
+        "iced-x86": "1.22.0",
+        "pyppmd": "1.3.1"
+      },
+      "platform": "Windows-11-10.0.26200-SP0",
+      "machine": "AMD64",
+      "processor": "AMD64 Family 25 Model 33 Stepping 2, AuthenticAMD",
+      "logical_cpu_count": 16,
+      "seven_zip": {
+        "version": "26.06",
+        "sha256": "dc0493429fe28136fcb177a0e77c9875cbb3b0bff5f2f8eeba4df302e98cef76",
+        "name": "7zip-26.06-x64.exe"
+      },
+      "settings": {
+        "blc1": [
+          "python",
+          "-m",
+          "bincompress",
+          "encode"
+        ],
+        "seven_zip": [
+          "a",
+          "-t7z",
+          "-mx=9",
+          "-m0=BCJ",
+          "-m1=LZMA2"
+        ]
+      }
+    },
     "blc1": {
       "size": 163728,
-      "encode_seconds": 22.48,
-      "decode_seconds": 0.4,
+      "encode_seconds": 19.58,
+      "decode_seconds": 0.43,
       "roundtrip_ok": true
     },
     "seven_zip": {
       "size": 187864,
-      "encode_seconds": 0.85
+      "encode_seconds": 0.07,
+      "roundtrip_ok": true
     },
     "delta_pct": -12.848
   },
@@ -41,15 +63,55 @@
     "tier": "M",
     "split": "train",
     "input_size": 1706136,
+    "input_sha256": "d01fdb5aae8f112526040a39b0bfb9e27d813003178645e65f8d1cfdb2a26c87",
+    "cache_key": "7ba5a2a1a315c4145047ab2f206c7ffc8bf9c2617105f5b696d2ed38264cd8be",
+    "provenance": {
+      "schema": "blc1-benchmark-result/2",
+      "generated_at_utc": "2026-11-12T11:40:17.095903+00:00",
+      "codec_revision": "621bcedb080c06091886fe2cff629764b86c0983",
+      "working_tree_dirty": false,
+      "codec_source_sha256": "e6c6d09856e7d70198594d59d850d9d52bcf321b8ca509a12ff280626ba0e0a3",
+      "manifest_sha256": "9e2684c3b0cb32011f5304bc997764ec48bc1872f81cbc57aa333063fa8ddc93",
+      "python": "3.12.16",
+      "dependencies": {
+        "iced-x86": "1.22.0",
+        "pyppmd": "1.3.1"
+      },
+      "platform": "Windows-11-10.0.26200-SP0",
+      "machine": "AMD64",
+      "processor": "AMD64 Family 25 Model 33 Stepping 2, AuthenticAMD",
+      "logical_cpu_count": 16,
+      "seven_zip": {
+        "version": "26.06",
+        "sha256": "dc0493429fe28136fcb177a0e77c9875cbb3b0bff5f2f8eeba4df302e98cef76",
+        "name": "7zip-26.06-x64.exe"
+      },
+      "settings": {
+        "blc1": [
+          "python",
+          "-m",
+          "bincompress",
+          "encode"
+        ],
+        "seven_zip": [
+          "a",
+          "-t7z",
+          "-mx=9",
+          "-m0=BCJ",
+          "-m1=LZMA2"
+        ]
+      }
+    },
     "blc1": {
       "size": 790791,
-      "encode_seconds": 47.04,
-      "decode_seconds": 0.74,
+      "encode_seconds": 41.07,
+      "decode_seconds": 0.69,
       "roundtrip_ok": true
     },
     "seven_zip": {
       "size": 843695,
-      "encode_seconds": 0.16
+      "encode_seconds": 0.15,
+      "roundtrip_ok": true
     },
     "delta_pct": -6.271
   },
@@ -59,17 +121,115 @@
     "tier": "M",
     "split": "train",
     "input_size": 4218880,
+    "input_sha256": "14231169855ec5205cf5a1b6f1db358ff4aed4247c86b69ce8aae647c77f6680",
+    "cache_key": "0a9f82b861b2169ae0da0241c2e669833dc73ae3031c098c20884b0d3d358cd0",
+    "provenance": {
+      "schema": "blc1-benchmark-result/2",
+      "generated_at_utc": "2026-11-12T11:40:17.095903+00:00",
+      "codec_revision": "621bcedb080c06091886fe2cff629764b86c0983",
+      "working_tree_dirty": false,
+      "codec_source_sha256": "e6c6d09856e7d70198594d59d850d9d52bcf321b8ca509a12ff280626ba0e0a3",
+      "manifest_sha256": "9e2684c3b0cb32011f5304bc997764ec48bc1872f81cbc57aa333063fa8ddc93",
+      "python": "3.12.16",
+      "dependencies": {
+        "iced-x86": "1.22.0",
+        "pyppmd": "1.3.1"
+      },
+      "platform": "Windows-11-10.0.26200-SP0",
+      "machine": "AMD64",
+      "processor": "AMD64 Family 25 Model 33 Stepping 2, AuthenticAMD",
+      "logical_cpu_count": 16,
+      "seven_zip": {
+        "version": "26.06",
+        "sha256": "dc0493429fe28136fcb177a0e77c9875cbb3b0bff5f2f8eeba4df302e98cef76",
+        "name": "7zip-26.06-x64.exe"
+      },
+      "settings": {
+        "blc1": [
+          "python",
+          "-m",
+          "bincompress",
+          "encode"
+        ],
+        "seven_zip": [
+          "a",
+          "-t7z",
+          "-mx=9",
+          "-m0=BCJ",
+          "-m1=LZMA2"
+        ]
+      }
+    },
     "blc1": {
       "size": 1083271,
-      "encode_seconds": 131.21,
-      "decode_seconds": 1.76,
+      "encode_seconds": 107.14,
+      "decode_seconds": 1.65,
       "roundtrip_ok": true
     },
     "seven_zip": {
       "size": 1259805,
-      "encode_seconds": 0.38
+      "encode_seconds": 0.35,
+      "roundtrip_ok": true
     },
     "delta_pct": -14.013
+  },
+  {
+    "id": "fd-x64",
+    "track": "pe-x64",
+    "tier": "M",
+    "split": "eval",
+    "input_size": 4163584,
+    "input_sha256": "2fe8ed92c57e0d1b3a84b66cf69ec8fac15330d0012147a64b4be521bbddfa83",
+    "cache_key": "d3db269e61e8c7eba6e0afb5b4a35257adf63805e63eaa574aa79682e8d67ea2",
+    "provenance": {
+      "schema": "blc1-benchmark-result/2",
+      "generated_at_utc": "2026-11-12T11:40:17.095903+00:00",
+      "codec_revision": "621bcedb080c06091886fe2cff629764b86c0983",
+      "working_tree_dirty": false,
+      "codec_source_sha256": "e6c6d09856e7d70198594d59d850d9d52bcf321b8ca509a12ff280626ba0e0a3",
+      "manifest_sha256": "9e2684c3b0cb32011f5304bc997764ec48bc1872f81cbc57aa333063fa8ddc93",
+      "python": "3.12.16",
+      "dependencies": {
+        "iced-x86": "1.22.0",
+        "pyppmd": "1.3.1"
+      },
+      "platform": "Windows-11-10.0.26200-SP0",
+      "machine": "AMD64",
+      "processor": "AMD64 Family 25 Model 33 Stepping 2, AuthenticAMD",
+      "logical_cpu_count": 16,
+      "seven_zip": {
+        "version": "26.06",
+        "sha256": "dc0493429fe28136fcb177a0e77c9875cbb3b0bff5f2f8eeba4df302e98cef76",
+        "name": "7zip-26.06-x64.exe"
+      },
+      "settings": {
+        "blc1": [
+          "python",
+          "-m",
+          "bincompress",
+          "encode"
+        ],
+        "seven_zip": [
+          "a",
+          "-t7z",
+          "-mx=9",
+          "-m0=BCJ",
+          "-m1=LZMA2"
+        ]
+      }
+    },
+    "blc1": {
+      "size": 916563,
+      "encode_seconds": 98.0,
+      "decode_seconds": 1.45,
+      "roundtrip_ok": true
+    },
+    "seven_zip": {
+      "size": 1107137,
+      "encode_seconds": 0.33,
+      "roundtrip_ok": true
+    },
+    "delta_pct": -17.213
   },
   {
     "id": "bat-x64",
@@ -77,15 +237,55 @@
     "tier": "L",
     "split": "eval",
     "input_size": 7342592,
+    "input_sha256": "9ea9f7ab1c27aa5c9390e91543f9f47c6bd17bc53f3e30ac9db762f28f55c4fd",
+    "cache_key": "5b1857e0b875f49d38030b67caa1ac150f31b45259edc84ab22c8825ea201d76",
+    "provenance": {
+      "schema": "blc1-benchmark-result/2",
+      "generated_at_utc": "2026-11-12T11:40:17.095903+00:00",
+      "codec_revision": "621bcedb080c06091886fe2cff629764b86c0983",
+      "working_tree_dirty": false,
+      "codec_source_sha256": "e6c6d09856e7d70198594d59d850d9d52bcf321b8ca509a12ff280626ba0e0a3",
+      "manifest_sha256": "9e2684c3b0cb32011f5304bc997764ec48bc1872f81cbc57aa333063fa8ddc93",
+      "python": "3.12.16",
+      "dependencies": {
+        "iced-x86": "1.22.0",
+        "pyppmd": "1.3.1"
+      },
+      "platform": "Windows-11-10.0.26200-SP0",
+      "machine": "AMD64",
+      "processor": "AMD64 Family 25 Model 33 Stepping 2, AuthenticAMD",
+      "logical_cpu_count": 16,
+      "seven_zip": {
+        "version": "26.06",
+        "sha256": "dc0493429fe28136fcb177a0e77c9875cbb3b0bff5f2f8eeba4df302e98cef76",
+        "name": "7zip-26.06-x64.exe"
+      },
+      "settings": {
+        "blc1": [
+          "python",
+          "-m",
+          "bincompress",
+          "encode"
+        ],
+        "seven_zip": [
+          "a",
+          "-t7z",
+          "-mx=9",
+          "-m0=BCJ",
+          "-m1=LZMA2"
+        ]
+      }
+    },
     "blc1": {
       "size": 2574307,
-      "encode_seconds": 216.22,
-      "decode_seconds": 14.11,
+      "encode_seconds": 172.28,
+      "decode_seconds": 2.26,
       "roundtrip_ok": true
     },
     "seven_zip": {
       "size": 2861780,
-      "encode_seconds": 1.32
+      "encode_seconds": 0.64,
+      "roundtrip_ok": true
     },
     "delta_pct": -10.045
   },
@@ -95,35 +295,57 @@
     "tier": "L",
     "split": "train",
     "input_size": 7729152,
+    "input_sha256": "a79b243d24107c927dbc085e9fff261ae08516269417cf20830cfa7ac453743e",
+    "cache_key": "0443e09cf86e5750e017d49ced50c479b3e4af4a3f98a589b2b99edb01516fce",
+    "provenance": {
+      "schema": "blc1-benchmark-result/2",
+      "generated_at_utc": "2026-11-12T11:40:17.095903+00:00",
+      "codec_revision": "621bcedb080c06091886fe2cff629764b86c0983",
+      "working_tree_dirty": false,
+      "codec_source_sha256": "e6c6d09856e7d70198594d59d850d9d52bcf321b8ca509a12ff280626ba0e0a3",
+      "manifest_sha256": "9e2684c3b0cb32011f5304bc997764ec48bc1872f81cbc57aa333063fa8ddc93",
+      "python": "3.12.16",
+      "dependencies": {
+        "iced-x86": "1.22.0",
+        "pyppmd": "1.3.1"
+      },
+      "platform": "Windows-11-10.0.26200-SP0",
+      "machine": "AMD64",
+      "processor": "AMD64 Family 25 Model 33 Stepping 2, AuthenticAMD",
+      "logical_cpu_count": 16,
+      "seven_zip": {
+        "version": "26.06",
+        "sha256": "dc0493429fe28136fcb177a0e77c9875cbb3b0bff5f2f8eeba4df302e98cef76",
+        "name": "7zip-26.06-x64.exe"
+      },
+      "settings": {
+        "blc1": [
+          "python",
+          "-m",
+          "bincompress",
+          "encode"
+        ],
+        "seven_zip": [
+          "a",
+          "-t7z",
+          "-mx=9",
+          "-m0=BCJ",
+          "-m1=LZMA2"
+        ]
+      }
+    },
     "blc1": {
       "size": 1311172,
-      "encode_seconds": 203.55,
-      "decode_seconds": 2.68,
+      "encode_seconds": 170.57,
+      "decode_seconds": 2.41,
       "roundtrip_ok": true
     },
     "seven_zip": {
       "size": 1648114,
-      "encode_seconds": 1.38
-    },
-    "delta_pct": -20.444
-  },
-  {
-    "id": "notepadpp-x86",
-    "track": "pe-x86",
-    "tier": "L",
-    "split": "eval",
-    "input_size": 7794672,
-    "blc1": {
-      "size": 3061537,
-      "encode_seconds": 203.53,
-      "decode_seconds": 2.93,
+      "encode_seconds": 0.79,
       "roundtrip_ok": true
     },
-    "seven_zip": {
-      "size": 3665128,
-      "encode_seconds": 0.7
-    },
-    "delta_pct": -16.468
+    "delta_pct": -20.444
   },
   {
     "id": "notepadpp-x64",
@@ -131,17 +353,115 @@
     "tier": "L",
     "split": "eval",
     "input_size": 8594928,
+    "input_sha256": "5518ad65f576b993c48da1878bda83a62f7a101d246aefab472379ca8800390c",
+    "cache_key": "6319e265331e31de29df8a7fa42bf55ee9af6ab7e90cf4ba8504185b37c034c2",
+    "provenance": {
+      "schema": "blc1-benchmark-result/2",
+      "generated_at_utc": "2026-11-12T11:40:17.095903+00:00",
+      "codec_revision": "621bcedb080c06091886fe2cff629764b86c0983",
+      "working_tree_dirty": false,
+      "codec_source_sha256": "e6c6d09856e7d70198594d59d850d9d52bcf321b8ca509a12ff280626ba0e0a3",
+      "manifest_sha256": "9e2684c3b0cb32011f5304bc997764ec48bc1872f81cbc57aa333063fa8ddc93",
+      "python": "3.12.16",
+      "dependencies": {
+        "iced-x86": "1.22.0",
+        "pyppmd": "1.3.1"
+      },
+      "platform": "Windows-11-10.0.26200-SP0",
+      "machine": "AMD64",
+      "processor": "AMD64 Family 25 Model 33 Stepping 2, AuthenticAMD",
+      "logical_cpu_count": 16,
+      "seven_zip": {
+        "version": "26.06",
+        "sha256": "dc0493429fe28136fcb177a0e77c9875cbb3b0bff5f2f8eeba4df302e98cef76",
+        "name": "7zip-26.06-x64.exe"
+      },
+      "settings": {
+        "blc1": [
+          "python",
+          "-m",
+          "bincompress",
+          "encode"
+        ],
+        "seven_zip": [
+          "a",
+          "-t7z",
+          "-mx=9",
+          "-m0=BCJ",
+          "-m1=LZMA2"
+        ]
+      }
+    },
     "blc1": {
       "size": 3220673,
-      "encode_seconds": 247.9,
-      "decode_seconds": 3.4,
+      "encode_seconds": 255.57,
+      "decode_seconds": 3.01,
       "roundtrip_ok": true
     },
     "seven_zip": {
       "size": 3883637,
-      "encode_seconds": 0.85
+      "encode_seconds": 1.38,
+      "roundtrip_ok": true
     },
     "delta_pct": -17.071
+  },
+  {
+    "id": "notepadpp-x86",
+    "track": "pe-x86",
+    "tier": "L",
+    "split": "eval",
+    "input_size": 7794672,
+    "input_sha256": "2565e422748177dc53a47b780c5c66c4cb6d4a7bbf893f28c17b171f23874af1",
+    "cache_key": "324501e4d827a0542981a60af7b74c5b33578156d3f92a33bfd6d606b67c6604",
+    "provenance": {
+      "schema": "blc1-benchmark-result/2",
+      "generated_at_utc": "2026-11-12T11:40:17.095903+00:00",
+      "codec_revision": "621bcedb080c06091886fe2cff629764b86c0983",
+      "working_tree_dirty": false,
+      "codec_source_sha256": "e6c6d09856e7d70198594d59d850d9d52bcf321b8ca509a12ff280626ba0e0a3",
+      "manifest_sha256": "9e2684c3b0cb32011f5304bc997764ec48bc1872f81cbc57aa333063fa8ddc93",
+      "python": "3.12.16",
+      "dependencies": {
+        "iced-x86": "1.22.0",
+        "pyppmd": "1.3.1"
+      },
+      "platform": "Windows-11-10.0.26200-SP0",
+      "machine": "AMD64",
+      "processor": "AMD64 Family 25 Model 33 Stepping 2, AuthenticAMD",
+      "logical_cpu_count": 16,
+      "seven_zip": {
+        "version": "26.06",
+        "sha256": "dc0493429fe28136fcb177a0e77c9875cbb3b0bff5f2f8eeba4df302e98cef76",
+        "name": "7zip-26.06-x64.exe"
+      },
+      "settings": {
+        "blc1": [
+          "python",
+          "-m",
+          "bincompress",
+          "encode"
+        ],
+        "seven_zip": [
+          "a",
+          "-t7z",
+          "-mx=9",
+          "-m0=BCJ",
+          "-m1=LZMA2"
+        ]
+      }
+    },
+    "blc1": {
+      "size": 3061537,
+      "encode_seconds": 173.0,
+      "decode_seconds": 2.99,
+      "roundtrip_ok": true
+    },
+    "seven_zip": {
+      "size": 3665128,
+      "encode_seconds": 0.59,
+      "roundtrip_ok": true
+    },
+    "delta_pct": -16.468
   },
   {
     "id": "heidisql-x64",
@@ -149,15 +469,55 @@
     "tier": "L",
     "split": "eval",
     "input_size": 25190168,
+    "input_sha256": "8a5e3407e5607d5df5e59eb521591b096e9b53c2421a87886b3b4405edeb16e0",
+    "cache_key": "48ef7d840c7e9e00ead180621af12cfaadae6be7f8bed73b7305a825a105a522",
+    "provenance": {
+      "schema": "blc1-benchmark-result/2",
+      "generated_at_utc": "2026-11-12T11:40:17.095903+00:00",
+      "codec_revision": "621bcedb080c06091886fe2cff629764b86c0983",
+      "working_tree_dirty": false,
+      "codec_source_sha256": "e6c6d09856e7d70198594d59d850d9d52bcf321b8ca509a12ff280626ba0e0a3",
+      "manifest_sha256": "9e2684c3b0cb32011f5304bc997764ec48bc1872f81cbc57aa333063fa8ddc93",
+      "python": "3.12.16",
+      "dependencies": {
+        "iced-x86": "1.22.0",
+        "pyppmd": "1.3.1"
+      },
+      "platform": "Windows-11-10.0.26200-SP0",
+      "machine": "AMD64",
+      "processor": "AMD64 Family 25 Model 33 Stepping 2, AuthenticAMD",
+      "logical_cpu_count": 16,
+      "seven_zip": {
+        "version": "26.06",
+        "sha256": "dc0493429fe28136fcb177a0e77c9875cbb3b0bff5f2f8eeba4df302e98cef76",
+        "name": "7zip-26.06-x64.exe"
+      },
+      "settings": {
+        "blc1": [
+          "python",
+          "-m",
+          "bincompress",
+          "encode"
+        ],
+        "seven_zip": [
+          "a",
+          "-t7z",
+          "-mx=9",
+          "-m0=BCJ",
+          "-m1=LZMA2"
+        ]
+      }
+    },
     "blc1": {
       "size": 6216848,
-      "encode_seconds": 583.77,
-      "decode_seconds": 1.58,
+      "encode_seconds": 578.2,
+      "decode_seconds": 1.72,
       "roundtrip_ok": true
     },
     "seven_zip": {
       "size": 6496071,
-      "encode_seconds": 2.65
+      "encode_seconds": 2.49,
+      "roundtrip_ok": true
     },
     "delta_pct": -4.298
   },
@@ -167,15 +527,55 @@
     "tier": "XL",
     "split": "train",
     "input_size": 85647872,
+    "input_sha256": "acd80683e23151e93bbe0d6ffa74d26e542ec510332f630beecb9944f8d1a623",
+    "cache_key": "210623f3fad980d76b8cf03f74d3aa368f46b19aa64449ea49fbab345f202c3e",
+    "provenance": {
+      "schema": "blc1-benchmark-result/2",
+      "generated_at_utc": "2026-11-12T11:40:17.095903+00:00",
+      "codec_revision": "621bcedb080c06091886fe2cff629764b86c0983",
+      "working_tree_dirty": false,
+      "codec_source_sha256": "e6c6d09856e7d70198594d59d850d9d52bcf321b8ca509a12ff280626ba0e0a3",
+      "manifest_sha256": "9e2684c3b0cb32011f5304bc997764ec48bc1872f81cbc57aa333063fa8ddc93",
+      "python": "3.12.16",
+      "dependencies": {
+        "iced-x86": "1.22.0",
+        "pyppmd": "1.3.1"
+      },
+      "platform": "Windows-11-10.0.26200-SP0",
+      "machine": "AMD64",
+      "processor": "AMD64 Family 25 Model 33 Stepping 2, AuthenticAMD",
+      "logical_cpu_count": 16,
+      "seven_zip": {
+        "version": "26.06",
+        "sha256": "dc0493429fe28136fcb177a0e77c9875cbb3b0bff5f2f8eeba4df302e98cef76",
+        "name": "7zip-26.06-x64.exe"
+      },
+      "settings": {
+        "blc1": [
+          "python",
+          "-m",
+          "bincompress",
+          "encode"
+        ],
+        "seven_zip": [
+          "a",
+          "-t7z",
+          "-mx=9",
+          "-m0=BCJ",
+          "-m1=LZMA2"
+        ]
+      }
+    },
     "blc1": {
       "size": 17735730,
-      "encode_seconds": 2055.42,
-      "decode_seconds": 23.68,
+      "encode_seconds": 2094.47,
+      "decode_seconds": 16.78,
       "roundtrip_ok": true
     },
     "seven_zip": {
       "size": 20401942,
-      "encode_seconds": 12.02
+      "encode_seconds": 13.57,
+      "roundtrip_ok": true
     },
     "delta_pct": -13.068
   }

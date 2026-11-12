@@ -165,6 +165,23 @@ def test_report_rejects_false_round_trip_and_missing_provenance() -> None:
     ]
 
 
+def test_report_rejects_results_from_stale_codec_sources(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Direct report generation must not bypass source-fingerprint validation."""
+
+    entry = _entry()
+    result = _result(entry)
+    manifest = tmp_path / "manifest.json"
+    manifest.write_text(json.dumps({"entries": [entry]}), encoding="utf-8")
+    monkeypatch.setattr(report, "MANIFEST_PATH", manifest)
+    monkeypatch.setattr(report, "codec_source_fingerprint", lambda: "stale")
+
+    errors = report.validation_errors([result], [entry])
+
+    assert "sample-x64: result is stale for current codec sources" in errors
+
+
 def test_report_uses_eval_as_headline(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
