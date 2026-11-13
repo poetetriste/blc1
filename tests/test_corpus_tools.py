@@ -40,9 +40,20 @@ def _provenance() -> dict:
         "codec_source_sha256": "b" * 64,
         "manifest_sha256": "c" * 64,
         "python": "3.12.0",
-        "dependencies": {"iced-x86": "1.22.0", "pyppmd": "1.3.1"},
+        "dependencies": {
+            "iced-x86": "1.22.0",
+            "psutil": "7.2.2",
+            "pyppmd": "1.3.1",
+        },
         "seven_zip": {"version": "26.06", "sha256": "d" * 64, "name": "7z.exe"},
-        "settings": {"blc1": ["encode"], "seven_zip": ["a"]},
+        "settings": {
+            "blc1": ["encode"],
+            "seven_zip": ["a"],
+            "memory_sampling": {
+                "metric": "rss_sum_process_tree",
+                "interval_ms": 10,
+            },
+        },
     }
 
 
@@ -62,9 +73,18 @@ def _result(entry: dict) -> dict:
             "size": 80,
             "encode_seconds": 2.0,
             "decode_seconds": 0.1,
+            "encode_peak_rss_bytes": 200,
+            "decode_peak_rss_bytes": 100,
             "roundtrip_ok": True,
         },
-        "seven_zip": {"size": 100, "encode_seconds": 1.0, "roundtrip_ok": True},
+        "seven_zip": {
+            "size": 100,
+            "encode_seconds": 1.0,
+            "decode_seconds": 0.05,
+            "encode_peak_rss_bytes": 50,
+            "decode_peak_rss_bytes": 40,
+            "roundtrip_ok": True,
+        },
         "delta_pct": -20.0,
     }
 
@@ -149,6 +169,47 @@ def test_cache_key_changes_with_relevant_provenance() -> None:
     assert benchmark.cache_key(entry, provenance) != first
 
 
+def test_partial_benchmark_keeps_unselected_results_in_manifest_order() -> None:
+    """A filtered run must update rows without deleting unrelated evidence."""
+
+    first = _entry(b"first")
+    second = {**_entry(b"second"), "id": "second-x64"}
+    results = {
+        second["id"]: _result(second),
+        first["id"]: _result(first),
+    }
+
+    ordered = benchmark._ordered_results(results, [first, second])
+
+    assert [result["id"] for result in ordered] == [first["id"], second["id"]]
+
+
+def test_measured_command_captures_output_and_peak_memory() -> None:
+    """Subprocess measurement records output, time, and nonzero resident memory."""
+
+    measured = benchmark.run_measured([sys.executable, "-c", "print('measured')"])
+
+    assert measured.stdout.strip() == b"measured"
+    assert measured.elapsed_seconds >= 0
+    assert measured.peak_rss_bytes > 0
+
+
+def test_measured_command_preserves_subprocess_failure() -> None:
+    """Measurement must retain exit status and stderr for fail-closed handling."""
+
+    with pytest.raises(subprocess.CalledProcessError) as caught:
+        benchmark.run_measured(
+            [
+                sys.executable,
+                "-c",
+                "import sys; sys.stderr.write('failed'); sys.exit(3)",
+            ]
+        )
+
+    assert caught.value.returncode == 3
+    assert caught.value.stderr == b"failed"
+
+
 def test_report_rejects_false_round_trip_and_missing_provenance() -> None:
     """Invalid results must be named as publication blockers."""
 
@@ -163,6 +224,18 @@ def test_report_rejects_false_round_trip_and_missing_provenance() -> None:
     assert report.validation_errors([result], [entry]) == [
         "sample-x64: missing current benchmark provenance"
     ]
+
+
+def test_report_rejects_missing_resource_measurement() -> None:
+    """Publication must fail when a successful row lacks measured peak memory."""
+
+    entry = _entry()
+    result = _result(entry)
+    result["blc1"].pop("encode_peak_rss_bytes")
+
+    assert report.result_failure(result) == (
+        "blc1 encode_peak_rss_bytes is missing or invalid"
+    )
 
 
 def test_report_rejects_results_from_stale_codec_sources(

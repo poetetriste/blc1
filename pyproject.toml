@@ -19,7 +19,8 @@ classifiers = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=9,<10", "ruff>=0.14,<0.15"]
+benchmark = ["psutil==7.2.2"]
+dev = ["psutil==7.2.2", "pytest>=9,<10", "ruff>=0.14,<0.15"]
 
 [project.scripts]
 bincompress = "bincompress.__main__:main"

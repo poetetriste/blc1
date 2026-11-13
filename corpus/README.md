@@ -44,6 +44,8 @@ Downloads land in `corpus/downloads/` (cache), extracted PE files in
   version and SHA-256.
 - Both compressors are decoded and SHA-256 checked. Any failed command or
   round trip makes the benchmark and report exit non-zero.
+- Encode and decode wall time plus aggregate process-tree peak RSS are sampled
+  every 10 ms. Descendant memory includes BLC1's isolated PPMd workers.
 - `report.py --write` accepts only a complete result set with current
   provenance. Held-out `eval` is the headline; `train` and combined metrics
   are explicitly diagnostic.

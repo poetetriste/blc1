@@ -16,18 +16,20 @@ from pathlib import Path
 
 if __package__:
     from corpus.benchmark import (
+        BENCHMARK_DEPENDENCIES,
         EXPECTED_SEVEN_ZIP_VERSION,
         RESULT_SCHEMA,
-        SEVEN_ZIP_ARGS,
+        benchmark_settings,
         cache_key,
         codec_source_fingerprint,
         sha256_file,
     )
 else:
     from benchmark import (  # type: ignore[no-redef]
+        BENCHMARK_DEPENDENCIES,
         EXPECTED_SEVEN_ZIP_VERSION,
         RESULT_SCHEMA,
-        SEVEN_ZIP_ARGS,
+        benchmark_settings,
         cache_key,
         codec_source_fingerprint,
         sha256_file,
@@ -52,6 +54,16 @@ def result_failure(result: dict) -> str | None:
         return "BLC1 round trip was not verified"
     if result.get("seven_zip", {}).get("roundtrip_ok") is not True:
         return "7-Zip round trip was not verified"
+    for codec in ("blc1", "seven_zip"):
+        measurement = result.get(codec, {})
+        for field in ("encode_seconds", "decode_seconds"):
+            value = measurement.get(field)
+            if type(value) not in (int, float) or value < 0:
+                return f"{codec} {field} is missing or invalid"
+        for field in ("encode_peak_rss_bytes", "decode_peak_rss_bytes"):
+            value = measurement.get(field)
+            if type(value) is not int or value <= 0:
+                return f"{codec} {field} is missing or invalid"
     provenance = result.get("provenance")
     if not isinstance(provenance, dict) or provenance.get("schema") != RESULT_SCHEMA:
         return "missing current benchmark provenance"
@@ -68,12 +80,9 @@ def validation_errors(results: list[dict], entries: list[dict]) -> list[str]:
     current_source_sha = codec_source_fingerprint()
     current_manifest_sha = sha256_file(MANIFEST_PATH)
     current_dependencies = {
-        name: importlib.metadata.version(name) for name in ("iced-x86", "pyppmd")
+        name: importlib.metadata.version(name) for name in BENCHMARK_DEPENDENCIES
     }
-    expected_settings = {
-        "blc1": ["python", "-m", "bincompress", "encode", "--jobs", "2"],
-        "seven_zip": list(SEVEN_ZIP_ARGS),
-    }
+    expected_settings = benchmark_settings()
     for entry in entries:
         result = by_id.get(entry["id"])
         if result is None:
@@ -187,7 +196,17 @@ def render_section(results: list[dict], profile: str) -> str:
                 f"| {result['delta_pct']:+.3f}% |"
             )
         total_encode = sum(result["blc1"]["encode_seconds"] for result in ok)
+        total_decode = sum(result["blc1"]["decode_seconds"] for result in ok)
         total_7z_encode = sum(result["seven_zip"]["encode_seconds"] for result in ok)
+        total_7z_decode = sum(result["seven_zip"]["decode_seconds"] for result in ok)
+        blc1_encode_peak = max(result["blc1"]["encode_peak_rss_bytes"] for result in ok)
+        blc1_decode_peak = max(result["blc1"]["decode_peak_rss_bytes"] for result in ok)
+        seven_encode_peak = max(
+            result["seven_zip"]["encode_peak_rss_bytes"] for result in ok
+        )
+        seven_decode_peak = max(
+            result["seven_zip"]["decode_peak_rss_bytes"] for result in ok
+        )
         provenance = ok[0]["provenance"]
         revision = provenance.get("codec_revision") or "unavailable"
         seven_zip = provenance["seven_zip"]
@@ -196,6 +215,35 @@ def render_section(results: list[dict], profile: str) -> str:
             f"Measured encoder wall time: BLC1 {total_encode:.0f}s total vs 7-Zip "
             f"{total_7z_encode:.1f}s. Timing is environment-specific and is reported, "
             "not used as a leadership claim.",
+            f"Measured decoder wall time: BLC1 {total_decode:.1f}s total vs 7-Zip "
+            f"{total_7z_decode:.1f}s.",
+            "Peak sampled process-tree RSS across files: "
+            f"BLC1 encode {blc1_encode_peak / 2**20:.1f} MiB, "
+            f"decode {blc1_decode_peak / 2**20:.1f} MiB; "
+            f"7-Zip encode {seven_encode_peak / 2**20:.1f} MiB, "
+            f"decode {seven_decode_peak / 2**20:.1f} MiB.",
+            "RSS is the sum of the root process and descendants sampled every 10 ms.",
+            "",
+            "### Resource measurements",
+            "",
+            "| Entry | BLC1 enc s | BLC1 dec s | BLC1 enc MiB | BLC1 dec MiB "
+            "| 7-Zip enc s | 7-Zip dec s | 7-Zip enc MiB | 7-Zip dec MiB |",
+            "|---|---:|---:|---:|---:|---:|---:|---:|---:|",
+        ]
+        for result in sorted(ok, key=lambda item: item["input_size"]):
+            entry = manifest[result["id"]]
+            blc1 = result["blc1"]
+            seven = result["seven_zip"]
+            lines.append(
+                f"| {entry['project']} {entry['version']} "
+                f"| {blc1['encode_seconds']:.2f} | {blc1['decode_seconds']:.2f} "
+                f"| {blc1['encode_peak_rss_bytes'] / 2**20:.1f} "
+                f"| {blc1['decode_peak_rss_bytes'] / 2**20:.1f} "
+                f"| {seven['encode_seconds']:.2f} | {seven['decode_seconds']:.2f} "
+                f"| {seven['encode_peak_rss_bytes'] / 2**20:.1f} "
+                f"| {seven['decode_peak_rss_bytes'] / 2**20:.1f} |"
+            )
+        lines += [
             "",
             "Provenance: codec revision "
             f"`{revision[:12]}`, source fingerprint "

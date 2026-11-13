@@ -64,5 +64,8 @@ A leaderboard-quality result still needs:
 4. current 7-Zip, PAQ8PX, cmix, and relevant executable packer baselines;
 5. reproduction on at least one clean machine by an independent party.
 
+The benchmark dependency set includes psutil 7.2.2. Resource measurements sum
+resident memory for each root process and its descendants at 10 ms intervals.
+
 Until those conditions are met, cite the result as a local benchmark snapshot, not a
 world record.

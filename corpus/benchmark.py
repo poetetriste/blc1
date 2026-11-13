@@ -9,6 +9,7 @@ Any codec or baseline round-trip failure makes the command fail closed.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import hashlib
 import importlib.metadata
 import json
@@ -19,9 +20,13 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
+
+import psutil
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 CORPUS_DIR = Path(__file__).resolve().parent
@@ -29,13 +34,95 @@ RESULTS_DIR = CORPUS_DIR / "results"
 FILES_PATH = CORPUS_DIR / "files"
 MANIFEST_PATH = CORPUS_DIR / "manifest.json"
 
-RESULT_SCHEMA = "blc1-benchmark-result/2"
+RESULT_SCHEMA = "blc1-benchmark-result/3"
 EXPECTED_SEVEN_ZIP_VERSION = "26.06"
 SEVEN_ZIP_ARGS = ("a", "-t7z", "-mx=9", "-m0=BCJ", "-m1=LZMA2")
+MEMORY_SAMPLE_INTERVAL_SECONDS = 0.01
+BENCHMARK_DEPENDENCIES = ("iced-x86", "psutil", "pyppmd")
 
 
 class BenchmarkError(RuntimeError):
     """Raised when benchmark evidence is missing, invalid, or non-reproducible."""
+
+
+@dataclass(frozen=True, slots=True)
+class CommandMeasurement:
+    """Captured output and resource measurements for one subprocess tree."""
+
+    stdout: bytes
+    elapsed_seconds: float
+    peak_rss_bytes: int
+
+
+def _process_tree_rss(root: psutil.Process) -> int:
+    """Return current resident bytes for a process and all descendants."""
+
+    processes = [root]
+    with contextlib.suppress(psutil.Error):
+        processes.extend(root.children(recursive=True))
+    total = 0
+    for process in processes:
+        try:
+            total += process.memory_info().rss
+        except psutil.Error:
+            continue
+    return total
+
+
+def _monitor_peak_rss(
+    root: psutil.Process, stop: threading.Event, peak: list[int]
+) -> None:
+    """Sample aggregate process-tree RSS until the command completes."""
+
+    while not stop.is_set():
+        peak[0] = max(peak[0], _process_tree_rss(root))
+        stop.wait(MEMORY_SAMPLE_INTERVAL_SECONDS)
+    peak[0] = max(peak[0], _process_tree_rss(root))
+
+
+def run_measured(command: list[str]) -> CommandMeasurement:
+    """Run a command and measure elapsed time plus sampled process-tree peak RSS.
+
+    Args:
+        command: Executable and arguments without shell interpolation.
+
+    Raises:
+        subprocess.CalledProcessError: If the command exits unsuccessfully.
+
+    Returns:
+        Captured stdout, wall time, and peak aggregate resident bytes.
+    """
+
+    started = time.perf_counter()
+    process = subprocess.Popen(  # noqa: S603 - caller provides validated command
+        command,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+    )
+    root = psutil.Process(process.pid)
+    stop = threading.Event()
+    peak = [_process_tree_rss(root)]
+    monitor = threading.Thread(
+        target=_monitor_peak_rss,
+        args=(root, stop, peak),
+        name="blc1-memory-monitor",
+        daemon=True,
+    )
+    monitor.start()
+    try:
+        stdout, stderr = process.communicate()
+    finally:
+        stop.set()
+        monitor.join()
+    elapsed = time.perf_counter() - started
+    if process.returncode:
+        raise subprocess.CalledProcessError(
+            process.returncode,
+            command,
+            output=stdout,
+            stderr=stderr,
+        )
+    return CommandMeasurement(stdout, elapsed, peak[0])
 
 
 def sha256_file(path: Path) -> str:
@@ -46,6 +133,19 @@ def sha256_file(path: Path) -> str:
         for chunk in iter(lambda: stream.read(1 << 20), b""):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+def benchmark_settings() -> dict:
+    """Return the exact codec, baseline, and sampler settings for provenance."""
+
+    return {
+        "blc1": ["python", "-m", "bincompress", "encode", "--jobs", "2"],
+        "seven_zip": list(SEVEN_ZIP_ARGS),
+        "memory_sampling": {
+            "metric": "rss_sum_process_tree",
+            "interval_ms": int(MEMORY_SAMPLE_INTERVAL_SECONDS * 1000),
+        },
+    }
 
 
 def codec_source_fingerprint() -> str:
@@ -124,17 +224,14 @@ def build_provenance(seven_zip: dict) -> dict:
         "manifest_sha256": sha256_file(MANIFEST_PATH),
         "python": platform.python_version(),
         "dependencies": {
-            name: importlib.metadata.version(name) for name in ("iced-x86", "pyppmd")
+            name: importlib.metadata.version(name) for name in BENCHMARK_DEPENDENCIES
         },
         "platform": platform.platform(),
         "machine": platform.machine(),
         "processor": platform.processor(),
         "logical_cpu_count": os.cpu_count(),
         "seven_zip": seven_zip,
-        "settings": {
-            "blc1": ["python", "-m", "bincompress", "encode", "--jobs", "2"],
-            "seven_zip": list(SEVEN_ZIP_ARGS),
-        },
+        "settings": benchmark_settings(),
     }
 
 
@@ -183,11 +280,11 @@ def validate_source(entry: dict) -> Path:
 def run_blc1(source: Path, workdir: Path) -> dict:
     """Encode, decode, and verify one source with BLC1."""
 
+    source = source.resolve()
     archive = workdir / "blc1.blc1"
     restored = workdir / "restored.bin"
     source_sha = sha256_file(source)
-    start = time.perf_counter()
-    subprocess.run(  # noqa: S603 - fixed interpreter and module
+    encoded = run_measured(
         [
             sys.executable,
             "-m",
@@ -198,23 +295,18 @@ def run_blc1(source: Path, workdir: Path) -> dict:
             "--jobs",
             "2",
         ],
-        check=True,
-        capture_output=True,
     )
-    encode_seconds = time.perf_counter() - start
-    start = time.perf_counter()
-    subprocess.run(  # noqa: S603 - fixed interpreter and module
+    decoded = run_measured(
         [sys.executable, "-m", "bincompress", "decode", str(archive), str(restored)],
-        check=True,
-        capture_output=True,
     )
-    decode_seconds = time.perf_counter() - start
     if sha256_file(restored) != source_sha:
         raise BenchmarkError("BLC1 round trip SHA-256 mismatch")
     return {
         "size": archive.stat().st_size,
-        "encode_seconds": round(encode_seconds, 2),
-        "decode_seconds": round(decode_seconds, 2),
+        "encode_seconds": round(encoded.elapsed_seconds, 2),
+        "decode_seconds": round(decoded.elapsed_seconds, 2),
+        "encode_peak_rss_bytes": encoded.peak_rss_bytes,
+        "decode_peak_rss_bytes": decoded.peak_rss_bytes,
         "roundtrip_ok": True,
     }
 
@@ -222,24 +314,20 @@ def run_blc1(source: Path, workdir: Path) -> dict:
 def run_7zip(seven_zip: str, source: Path, workdir: Path) -> dict:
     """Encode and independently verify one source with the 7-Zip baseline."""
 
+    source = source.resolve()
     archive = workdir / "baseline.7z"
-    start = time.perf_counter()
-    subprocess.run(  # noqa: S603 - caller-supplied pinned tool path
+    encoded = run_measured(
         [seven_zip, *SEVEN_ZIP_ARGS, str(archive), str(source)],
-        check=True,
-        capture_output=True,
     )
-    encode_seconds = time.perf_counter() - start
-    restored = subprocess.run(  # noqa: S603 - caller-supplied pinned tool path
-        [seven_zip, "e", "-so", str(archive)],
-        check=True,
-        capture_output=True,
-    ).stdout
-    if hashlib.sha256(restored).hexdigest() != sha256_file(source):
+    decoded = run_measured([seven_zip, "e", "-so", str(archive)])
+    if hashlib.sha256(decoded.stdout).hexdigest() != sha256_file(source):
         raise BenchmarkError("7-Zip round trip SHA-256 mismatch")
     return {
         "size": archive.stat().st_size,
-        "encode_seconds": round(encode_seconds, 2),
+        "encode_seconds": round(encoded.elapsed_seconds, 2),
+        "decode_seconds": round(decoded.elapsed_seconds, 2),
+        "encode_peak_rss_bytes": encoded.peak_rss_bytes,
+        "decode_peak_rss_bytes": decoded.peak_rss_bytes,
         "roundtrip_ok": True,
     }
 
@@ -349,6 +437,12 @@ def _write_results(path: Path, results: list[dict]) -> None:
     temporary.replace(path)
 
 
+def _ordered_results(results: dict[str, dict], entries: list[dict]) -> list[dict]:
+    """Return available results in manifest order without dropping unselected rows."""
+
+    return [results[entry["id"]] for entry in entries if entry["id"] in results]
+
+
 def _error_message(error: Exception) -> str:
     """Return a concise subprocess or benchmark failure message."""
 
@@ -396,11 +490,12 @@ def main() -> int:
     except (BenchmarkError, OSError, json.JSONDecodeError) as error:
         print(str(error), file=sys.stderr)
         return 1
-    entries = [
+    profile_entries = [
         entry
         for entry in manifest["entries"]
         if args.profile in entry["profiles"] or args.profile == "full"
     ]
+    entries = profile_entries
     if args.only:
         wanted = {part.strip() for part in args.only.split(",")}
         entries = [
@@ -442,26 +537,24 @@ def main() -> int:
         except (BenchmarkError, OSError, subprocess.CalledProcessError) as error:
             result = _error_result(entry, _error_message(error), provenance, entry_key)
             results[entry["id"]] = result
-            selected = [
-                results[item["id"]] for item in entries if item["id"] in results
-            ]
-            _write_results(results_path, selected)
+            _write_results(results_path, _ordered_results(results, profile_entries))
             print(f"{entry['id']:>16}: FAILED: {result['error']}", flush=True)
             continue
         results[entry["id"]] = result
-        selected = [results[item["id"]] for item in entries if item["id"] in results]
-        _write_results(results_path, selected)
+        _write_results(results_path, _ordered_results(results, profile_entries))
         print(
             f"{entry['id']:>16}: BLC1 {result['blc1']['size']:,} "
             f"({result['blc1']['encode_seconds']}s)  "
             f"7z {result['seven_zip']['size']:,} "
             f"({result['seven_zip']['encode_seconds']}s)  "
             f"delta {result['delta_pct']:+.3f}%  roundtrip verified",
+            f"  peak RSS BLC1 {result['blc1']['encode_peak_rss_bytes'] / 2**20:.1f} MiB"
+            f" / 7z {result['seven_zip']['encode_peak_rss_bytes'] / 2**20:.1f} MiB",
             flush=True,
         )
 
-    ordered = [results[entry["id"]] for entry in entries if entry["id"] in results]
-    _write_results(results_path, ordered)
+    ordered = _ordered_results(results, entries)
+    _write_results(results_path, _ordered_results(results, profile_entries))
     summarize(ordered)
     return (
         0
