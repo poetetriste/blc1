@@ -1,0 +1,75 @@
+[
+  {
+    "id": "7zip-x64",
+    "track": "pe-x64",
+    "tier": "M",
+    "split": "train",
+    "input_size": 574464,
+    "input_sha256": "dc0493429fe28136fcb177a0e77c9875cbb3b0bff5f2f8eeba4df302e98cef76",
+    "cache_key": "4d62ce6ea3d7639530eaad42c91990518a49822775047f7df99ebaa4b53a0d84",
+    "provenance": {
+      "schema": "blc1-maximum-ratio-result/1",
+      "generated_at_utc": "2026-11-13T09:15:27.155810+00:00",
+      "codec_revision": "a4d57365310cb5408dacf2908153185ae28878f2",
+      "working_tree_dirty": false,
+      "codec_source_sha256": "2614def98c9790b1500fd0d1486f32afba99eacd042106450e054be966faa915",
+      "harness_source_sha256": "57025535bd5580ef2dd6aef7e3e9df522b175ee61b295ce0d83a7f32655d53c6",
+      "manifest_sha256": "9e2684c3b0cb32011f5304bc997764ec48bc1872f81cbc57aa333063fa8ddc93",
+      "python": "3.12.16",
+      "platform": "Windows-11-10.0.26200-SP0",
+      "machine": "AMD64",
+      "logical_cpu_count": 16,
+      "competitor": {
+        "name": "paq8px",
+        "version": "217",
+        "revision": "c84f576fc2c522194cd320743708652a154daf6b",
+        "source_url": "https://github.com/hxim/paq8px",
+        "executable_name": "paq8px.exe",
+        "executable_sha256": "4e530a62a69f7f5928f494d85492898ad21b43e3a2e9c2953a3307d5c5bb5ed4",
+        "distribution_sha256": "f5be98bff57db88e0bf1dc4ab309a87ab7c48fa169cc21d2fb89dd8180162f1c"
+      },
+      "settings": {
+        "blc1": [
+          "python",
+          "-m",
+          "bincompress",
+          "encode",
+          "--jobs",
+          "2"
+        ],
+        "paq8px": {
+          "encode": [
+            "-12L",
+            "-lstmlayers=5"
+          ],
+          "decode": [
+            "-d"
+          ],
+          "external_dictionary": false,
+          "external_pretraining": false
+        },
+        "memory_sampling": {
+          "metric": "rss_sum_process_tree",
+          "interval_ms": 10
+        }
+      }
+    },
+    "blc1": {
+      "size": 163728,
+      "encode_seconds": 13.95,
+      "decode_seconds": 0.47,
+      "encode_peak_rss_bytes": 181489664,
+      "decode_peak_rss_bytes": 46092288,
+      "roundtrip_ok": true
+    },
+    "competitor": {
+      "size": 114315,
+      "encode_seconds": 342.62,
+      "decode_seconds": 316.71,
+      "encode_peak_rss_bytes": 19460825088,
+      "decode_peak_rss_bytes": 19460423680,
+      "roundtrip_ok": true
+    },
+    "delta_pct": 43.225
+  }
+]
