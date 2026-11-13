@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from corpus import benchmark, fetch, report
+from corpus import benchmark, fetch, maxratio, report
 
 
 def _entry(data: bytes = b"pinned executable") -> dict:
@@ -291,3 +291,42 @@ def test_ppmd_worker_timeout_rejects_candidate(
     monkeypatch.setattr(ppmd.subprocess, "run", timeout)
 
     assert ppmd._encode_candidate(8, b"framed") is None
+
+
+def test_maxratio_settings_are_self_contained() -> None:
+    """Published maximum settings must not rely on external training data."""
+
+    spec = maxratio.tool_spec("paq8px", "maximum")
+    settings = maxratio.benchmark_settings(spec)
+
+    assert spec.encode_arguments == ("-12L", "-lstmlayers=5")
+    assert "-E" not in spec.encode_arguments
+    assert "-T" not in spec.encode_arguments
+    assert settings["paq8px"]["external_dictionary"] is False
+    assert settings["paq8px"]["external_pretraining"] is False
+
+
+def test_maxratio_cache_key_binds_external_binary() -> None:
+    """Changing the competitor executable must invalidate cached evidence."""
+
+    entry = _entry()
+    spec = maxratio.tool_spec("paq8px", "calibration")
+    provenance = {
+        "codec_source_sha256": "a" * 64,
+        "harness_source_sha256": "f" * 64,
+        "manifest_sha256": "b" * 64,
+        "python": "3.12.0",
+        "competitor": {"executable_sha256": "c" * 64},
+        "settings": maxratio.benchmark_settings(spec),
+    }
+    first = maxratio.cache_key(entry, provenance)
+    provenance["competitor"]["executable_sha256"] = "d" * 64
+
+    assert maxratio.cache_key(entry, provenance) != first
+
+
+def test_cmix_rejects_nonmaximum_mode() -> None:
+    """cmix has no lower-memory profile in the pinned command interface."""
+
+    with pytest.raises(maxratio.MaximumRatioError, match="only the maximum"):
+        maxratio.tool_spec("cmix", "calibration")

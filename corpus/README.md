@@ -16,6 +16,10 @@ python corpus/benchmark.py             # verified BLC1 vs pinned 7-Zip baseline
 python corpus/report.py --write        # refresh BENCHMARK.md from valid results
 ```
 
+The ratio-at-any-cost comparison against PAQ8PX and cmix is intentionally a
+separate track. See [`docs/MAXIMUM_RATIO.md`](../docs/MAXIMUM_RATIO.md); its
+results must not be merged into the practical BLC1 versus 7-Zip headline.
+
 The benchmark records and explicitly invokes BLC1 with `--jobs 2`. For local
 memory-constrained runs, the CLI also supports `--jobs 1`; archive bytes are identical.
 
