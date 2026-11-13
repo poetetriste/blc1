@@ -1,0 +1,79 @@
+[
+  {
+    "id": "7zip-x64",
+    "track": "pe-x64",
+    "tier": "M",
+    "split": "train",
+    "input_size": 574464,
+    "input_sha256": "dc0493429fe28136fcb177a0e77c9875cbb3b0bff5f2f8eeba4df302e98cef76",
+    "cache_key": "4fb104c2792fdb52631b6f7c4bd7cef4d80a895019913145d0978bd432dba4fb",
+    "provenance": {
+      "schema": "blc1-maximum-ratio-result/1",
+      "generated_at_utc": "2026-11-13T21:16:29.077550+00:00",
+      "codec_revision": "e7511e095cfb94847432c829cb133abf82d2970a",
+      "working_tree_dirty": false,
+      "codec_source_sha256": "2614def98c9790b1500fd0d1486f32afba99eacd042106450e054be966faa915",
+      "harness_source_sha256": "4931b0d1774544f0ef1f5d7ead85bc41a67b0189525501dd2b3f6090a0d2e352",
+      "manifest_sha256": "9e2684c3b0cb32011f5304bc997764ec48bc1872f81cbc57aa333063fa8ddc93",
+      "python": "3.12.16",
+      "platform": "Windows-11-10.0.26200-SP0",
+      "machine": "AMD64",
+      "logical_cpu_count": 16,
+      "competitor": {
+        "name": "cmix",
+        "version": "21",
+        "revision": "c443679c0773b8ae5b05423827804063d82ae7a8",
+        "source_url": "https://github.com/byronknoll/cmix",
+        "executable_name": "cmix.exe",
+        "executable_sha256": "6f839d5e89f1bff0d43700f089439cabca3a93797feaaf397e7a5fc220fa660c",
+        "distribution_sha256": null,
+        "build": {
+          "toolchain": "llvm-mingw 20261104 / LLVM 23.1.5 / UCRT x86_64",
+          "toolchain_sha256": "552191b5754c49a5a20723276a6fc56541ea1922c4c50b7b669022333fc1b40f",
+          "flags": "-std=c++14 -O3 -Wall -static"
+        }
+      },
+      "settings": {
+        "blc1": [
+          "python",
+          "-m",
+          "bincompress",
+          "encode",
+          "--jobs",
+          "2"
+        ],
+        "cmix": {
+          "encode": [
+            "-c"
+          ],
+          "decode": [
+            "-d"
+          ],
+          "external_dictionary": false,
+          "external_pretraining": false
+        },
+        "memory_sampling": {
+          "metric": "rss_sum_process_tree",
+          "interval_ms": 10
+        }
+      }
+    },
+    "blc1": {
+      "size": 163728,
+      "encode_seconds": 14.01,
+      "decode_seconds": 0.46,
+      "encode_peak_rss_bytes": 182730752,
+      "decode_peak_rss_bytes": 46403584,
+      "roundtrip_ok": true
+    },
+    "competitor": {
+      "size": 117518,
+      "encode_seconds": 1094.86,
+      "decode_seconds": 1097.83,
+      "encode_peak_rss_bytes": 19232858112,
+      "decode_peak_rss_bytes": 19232989184,
+      "roundtrip_ok": true
+    },
+    "delta_pct": 39.322
+  }
+]
