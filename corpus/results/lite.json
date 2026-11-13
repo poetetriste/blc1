@@ -6,17 +6,18 @@
     "split": "train",
     "input_size": 574464,
     "input_sha256": "dc0493429fe28136fcb177a0e77c9875cbb3b0bff5f2f8eeba4df302e98cef76",
-    "cache_key": "ad72dd416ccd124b9812288251681a5b8739923a8d64d310fe29bde964b273fe",
+    "cache_key": "7c5c63fa431e3d57da340b02dd8c006f25624102208632cd78618e8366cc83b2",
     "provenance": {
-      "schema": "blc1-benchmark-result/2",
-      "generated_at_utc": "2026-11-12T13:14:57.167296+00:00",
-      "codec_revision": "bfab5b8c60d5634ea6e1e1167be4277d73c65999",
+      "schema": "blc1-benchmark-result/3",
+      "generated_at_utc": "2026-11-13T08:10:58.396006+00:00",
+      "codec_revision": "6b826c04bd199f6f36fae086abb8f37bea7ebd9d",
       "working_tree_dirty": false,
-      "codec_source_sha256": "1261ffd213c4da944c1c7b0f407cf94bff042e01490a1273cec742fd5e51d7f2",
+      "codec_source_sha256": "2614def98c9790b1500fd0d1486f32afba99eacd042106450e054be966faa915",
       "manifest_sha256": "9e2684c3b0cb32011f5304bc997764ec48bc1872f81cbc57aa333063fa8ddc93",
       "python": "3.12.16",
       "dependencies": {
         "iced-x86": "1.22.0",
+        "psutil": "7.2.2",
         "pyppmd": "1.3.1"
       },
       "platform": "Windows-11-10.0.26200-SP0",
@@ -43,18 +44,27 @@
           "-mx=9",
           "-m0=BCJ",
           "-m1=LZMA2"
-        ]
+        ],
+        "memory_sampling": {
+          "metric": "rss_sum_process_tree",
+          "interval_ms": 10
+        }
       }
     },
     "blc1": {
       "size": 163728,
-      "encode_seconds": 12.73,
-      "decode_seconds": 0.44,
+      "encode_seconds": 13.52,
+      "decode_seconds": 0.46,
+      "encode_peak_rss_bytes": 181768192,
+      "decode_peak_rss_bytes": 44834816,
       "roundtrip_ok": true
     },
     "seven_zip": {
       "size": 187864,
-      "encode_seconds": 0.07,
+      "encode_seconds": 0.1,
+      "decode_seconds": 0.02,
+      "encode_peak_rss_bytes": 22478848,
+      "decode_peak_rss_bytes": 6774784,
       "roundtrip_ok": true
     },
     "delta_pct": -12.848
@@ -66,17 +76,18 @@
     "split": "train",
     "input_size": 1706136,
     "input_sha256": "d01fdb5aae8f112526040a39b0bfb9e27d813003178645e65f8d1cfdb2a26c87",
-    "cache_key": "4cd4e51c94685dbba0ce8e94619ec86724f3abe1d5d2b19d126adfb31cc7fe6f",
+    "cache_key": "525c78c30de4e70462574e99d1657342af4a2e63dfeee1033a3e9415233e9803",
     "provenance": {
-      "schema": "blc1-benchmark-result/2",
-      "generated_at_utc": "2026-11-12T13:14:57.167296+00:00",
-      "codec_revision": "bfab5b8c60d5634ea6e1e1167be4277d73c65999",
+      "schema": "blc1-benchmark-result/3",
+      "generated_at_utc": "2026-11-13T08:10:58.396006+00:00",
+      "codec_revision": "6b826c04bd199f6f36fae086abb8f37bea7ebd9d",
       "working_tree_dirty": false,
-      "codec_source_sha256": "1261ffd213c4da944c1c7b0f407cf94bff042e01490a1273cec742fd5e51d7f2",
+      "codec_source_sha256": "2614def98c9790b1500fd0d1486f32afba99eacd042106450e054be966faa915",
       "manifest_sha256": "9e2684c3b0cb32011f5304bc997764ec48bc1872f81cbc57aa333063fa8ddc93",
       "python": "3.12.16",
       "dependencies": {
         "iced-x86": "1.22.0",
+        "psutil": "7.2.2",
         "pyppmd": "1.3.1"
       },
       "platform": "Windows-11-10.0.26200-SP0",
@@ -103,18 +114,27 @@
           "-mx=9",
           "-m0=BCJ",
           "-m1=LZMA2"
-        ]
+        ],
+        "memory_sampling": {
+          "metric": "rss_sum_process_tree",
+          "interval_ms": 10
+        }
       }
     },
     "blc1": {
       "size": 790791,
-      "encode_seconds": 24.11,
+      "encode_seconds": 25.49,
       "decode_seconds": 0.73,
+      "encode_peak_rss_bytes": 206839808,
+      "decode_peak_rss_bytes": 59244544,
       "roundtrip_ok": true
     },
     "seven_zip": {
       "size": 843695,
-      "encode_seconds": 0.14,
+      "encode_seconds": 0.36,
+      "decode_seconds": 0.04,
+      "encode_peak_rss_bytes": 35323904,
+      "decode_peak_rss_bytes": 6807552,
       "roundtrip_ok": true
     },
     "delta_pct": -6.271
@@ -126,17 +146,18 @@
     "split": "train",
     "input_size": 4218880,
     "input_sha256": "14231169855ec5205cf5a1b6f1db358ff4aed4247c86b69ce8aae647c77f6680",
-    "cache_key": "7419724beee296267f7e5de3a0d48543d672fd277d3afd5906212ca5a01f958b",
+    "cache_key": "a95fbe687d31d32de25b7fbcfc9f6f49018747ad76c4821050518fd4745d828a",
     "provenance": {
-      "schema": "blc1-benchmark-result/2",
-      "generated_at_utc": "2026-11-12T13:14:57.167296+00:00",
-      "codec_revision": "bfab5b8c60d5634ea6e1e1167be4277d73c65999",
+      "schema": "blc1-benchmark-result/3",
+      "generated_at_utc": "2026-11-13T08:10:58.396006+00:00",
+      "codec_revision": "6b826c04bd199f6f36fae086abb8f37bea7ebd9d",
       "working_tree_dirty": false,
-      "codec_source_sha256": "1261ffd213c4da944c1c7b0f407cf94bff042e01490a1273cec742fd5e51d7f2",
+      "codec_source_sha256": "2614def98c9790b1500fd0d1486f32afba99eacd042106450e054be966faa915",
       "manifest_sha256": "9e2684c3b0cb32011f5304bc997764ec48bc1872f81cbc57aa333063fa8ddc93",
       "python": "3.12.16",
       "dependencies": {
         "iced-x86": "1.22.0",
+        "psutil": "7.2.2",
         "pyppmd": "1.3.1"
       },
       "platform": "Windows-11-10.0.26200-SP0",
@@ -163,18 +184,27 @@
           "-mx=9",
           "-m0=BCJ",
           "-m1=LZMA2"
-        ]
+        ],
+        "memory_sampling": {
+          "metric": "rss_sum_process_tree",
+          "interval_ms": 10
+        }
       }
     },
     "blc1": {
       "size": 1083271,
-      "encode_seconds": 59.95,
-      "decode_seconds": 1.66,
+      "encode_seconds": 64.46,
+      "decode_seconds": 1.7,
+      "encode_peak_rss_bytes": 264245248,
+      "decode_peak_rss_bytes": 160751616,
       "roundtrip_ok": true
     },
     "seven_zip": {
       "size": 1259805,
-      "encode_seconds": 0.52,
+      "encode_seconds": 0.47,
+      "decode_seconds": 0.06,
+      "encode_peak_rss_bytes": 70451200,
+      "decode_peak_rss_bytes": 13746176,
       "roundtrip_ok": true
     },
     "delta_pct": -14.013
@@ -186,17 +216,18 @@
     "split": "eval",
     "input_size": 4163584,
     "input_sha256": "2fe8ed92c57e0d1b3a84b66cf69ec8fac15330d0012147a64b4be521bbddfa83",
-    "cache_key": "e52ee9aff47abf6697892e231bcfa66fa4cab8003f8c17d2b2e8f6c2d76e18ac",
+    "cache_key": "8efc1ab134a2a6157cc68d404c36299e3920f79352283aeadd337c53c5cf05f4",
     "provenance": {
-      "schema": "blc1-benchmark-result/2",
-      "generated_at_utc": "2026-11-12T13:14:57.167296+00:00",
-      "codec_revision": "bfab5b8c60d5634ea6e1e1167be4277d73c65999",
+      "schema": "blc1-benchmark-result/3",
+      "generated_at_utc": "2026-11-13T08:10:58.396006+00:00",
+      "codec_revision": "6b826c04bd199f6f36fae086abb8f37bea7ebd9d",
       "working_tree_dirty": false,
-      "codec_source_sha256": "1261ffd213c4da944c1c7b0f407cf94bff042e01490a1273cec742fd5e51d7f2",
+      "codec_source_sha256": "2614def98c9790b1500fd0d1486f32afba99eacd042106450e054be966faa915",
       "manifest_sha256": "9e2684c3b0cb32011f5304bc997764ec48bc1872f81cbc57aa333063fa8ddc93",
       "python": "3.12.16",
       "dependencies": {
         "iced-x86": "1.22.0",
+        "psutil": "7.2.2",
         "pyppmd": "1.3.1"
       },
       "platform": "Windows-11-10.0.26200-SP0",
@@ -223,18 +254,27 @@
           "-mx=9",
           "-m0=BCJ",
           "-m1=LZMA2"
-        ]
+        ],
+        "memory_sampling": {
+          "metric": "rss_sum_process_tree",
+          "interval_ms": 10
+        }
       }
     },
     "blc1": {
       "size": 916563,
-      "encode_seconds": 54.73,
-      "decode_seconds": 1.48,
+      "encode_seconds": 59.44,
+      "decode_seconds": 1.55,
+      "encode_peak_rss_bytes": 256446464,
+      "decode_peak_rss_bytes": 107143168,
       "roundtrip_ok": true
     },
     "seven_zip": {
       "size": 1107137,
-      "encode_seconds": 0.33,
+      "encode_seconds": 3.32,
+      "decode_seconds": 0.34,
+      "encode_peak_rss_bytes": 61546496,
+      "decode_peak_rss_bytes": 13488128,
       "roundtrip_ok": true
     },
     "delta_pct": -17.213
@@ -246,17 +286,18 @@
     "split": "eval",
     "input_size": 7342592,
     "input_sha256": "9ea9f7ab1c27aa5c9390e91543f9f47c6bd17bc53f3e30ac9db762f28f55c4fd",
-    "cache_key": "7f03c72ed90896e7b4469dd6d485c7784120bf19e419ea9c42bb4edee7719e2a",
+    "cache_key": "1d799e810123e0a00c02c118b7f229f5e565298e4bb0966837b9094586b4d3b2",
     "provenance": {
-      "schema": "blc1-benchmark-result/2",
-      "generated_at_utc": "2026-11-12T13:14:57.167296+00:00",
-      "codec_revision": "bfab5b8c60d5634ea6e1e1167be4277d73c65999",
+      "schema": "blc1-benchmark-result/3",
+      "generated_at_utc": "2026-11-13T08:10:58.396006+00:00",
+      "codec_revision": "6b826c04bd199f6f36fae086abb8f37bea7ebd9d",
       "working_tree_dirty": false,
-      "codec_source_sha256": "1261ffd213c4da944c1c7b0f407cf94bff042e01490a1273cec742fd5e51d7f2",
+      "codec_source_sha256": "2614def98c9790b1500fd0d1486f32afba99eacd042106450e054be966faa915",
       "manifest_sha256": "9e2684c3b0cb32011f5304bc997764ec48bc1872f81cbc57aa333063fa8ddc93",
       "python": "3.12.16",
       "dependencies": {
         "iced-x86": "1.22.0",
+        "psutil": "7.2.2",
         "pyppmd": "1.3.1"
       },
       "platform": "Windows-11-10.0.26200-SP0",
@@ -283,18 +324,27 @@
           "-mx=9",
           "-m0=BCJ",
           "-m1=LZMA2"
-        ]
+        ],
+        "memory_sampling": {
+          "metric": "rss_sum_process_tree",
+          "interval_ms": 10
+        }
       }
     },
     "blc1": {
       "size": 2574307,
-      "encode_seconds": 97.97,
-      "decode_seconds": 2.29,
+      "encode_seconds": 105.8,
+      "decode_seconds": 2.37,
+      "encode_peak_rss_bytes": 324722688,
+      "decode_peak_rss_bytes": 152051712,
       "roundtrip_ok": true
     },
     "seven_zip": {
       "size": 2861780,
-      "encode_seconds": 0.56,
+      "encode_seconds": 0.58,
+      "decode_seconds": 0.1,
+      "encode_peak_rss_bytes": 98603008,
+      "decode_peak_rss_bytes": 18452480,
       "roundtrip_ok": true
     },
     "delta_pct": -10.045
@@ -306,17 +356,18 @@
     "split": "train",
     "input_size": 7729152,
     "input_sha256": "a79b243d24107c927dbc085e9fff261ae08516269417cf20830cfa7ac453743e",
-    "cache_key": "14f69b9645b68972a11d92d9c06c4d955fe316aba2c58011ce36f6513d2297ac",
+    "cache_key": "b7e9463a12f769ce3450bf1e7c96a0b129095dd0cf86c24430533abf4bdb9a52",
     "provenance": {
-      "schema": "blc1-benchmark-result/2",
-      "generated_at_utc": "2026-11-12T13:14:57.167296+00:00",
-      "codec_revision": "bfab5b8c60d5634ea6e1e1167be4277d73c65999",
+      "schema": "blc1-benchmark-result/3",
+      "generated_at_utc": "2026-11-13T08:10:58.396006+00:00",
+      "codec_revision": "6b826c04bd199f6f36fae086abb8f37bea7ebd9d",
       "working_tree_dirty": false,
-      "codec_source_sha256": "1261ffd213c4da944c1c7b0f407cf94bff042e01490a1273cec742fd5e51d7f2",
+      "codec_source_sha256": "2614def98c9790b1500fd0d1486f32afba99eacd042106450e054be966faa915",
       "manifest_sha256": "9e2684c3b0cb32011f5304bc997764ec48bc1872f81cbc57aa333063fa8ddc93",
       "python": "3.12.16",
       "dependencies": {
         "iced-x86": "1.22.0",
+        "psutil": "7.2.2",
         "pyppmd": "1.3.1"
       },
       "platform": "Windows-11-10.0.26200-SP0",
@@ -343,18 +394,27 @@
           "-mx=9",
           "-m0=BCJ",
           "-m1=LZMA2"
-        ]
+        ],
+        "memory_sampling": {
+          "metric": "rss_sum_process_tree",
+          "interval_ms": 10
+        }
       }
     },
     "blc1": {
       "size": 1311172,
-      "encode_seconds": 95.23,
-      "decode_seconds": 2.46,
+      "encode_seconds": 101.19,
+      "decode_seconds": 2.51,
+      "encode_peak_rss_bytes": 325111808,
+      "decode_peak_rss_bytes": 168382464,
       "roundtrip_ok": true
     },
     "seven_zip": {
       "size": 1648114,
-      "encode_seconds": 0.68,
+      "encode_seconds": 0.8,
+      "decode_seconds": 0.09,
+      "encode_peak_rss_bytes": 101998592,
+      "decode_peak_rss_bytes": 17649664,
       "roundtrip_ok": true
     },
     "delta_pct": -20.444
@@ -366,17 +426,18 @@
     "split": "eval",
     "input_size": 8594928,
     "input_sha256": "5518ad65f576b993c48da1878bda83a62f7a101d246aefab472379ca8800390c",
-    "cache_key": "9d694416862b64b9b2c62e191b9048ed26add1c968b74f0060dddea4e73d0ea9",
+    "cache_key": "d9e3d3d7d4f64273383e93fc6a01678d39f5923a0f5ddbdcfd701624d578e111",
     "provenance": {
-      "schema": "blc1-benchmark-result/2",
-      "generated_at_utc": "2026-11-12T13:14:57.167296+00:00",
-      "codec_revision": "bfab5b8c60d5634ea6e1e1167be4277d73c65999",
+      "schema": "blc1-benchmark-result/3",
+      "generated_at_utc": "2026-11-13T08:10:58.396006+00:00",
+      "codec_revision": "6b826c04bd199f6f36fae086abb8f37bea7ebd9d",
       "working_tree_dirty": false,
-      "codec_source_sha256": "1261ffd213c4da944c1c7b0f407cf94bff042e01490a1273cec742fd5e51d7f2",
+      "codec_source_sha256": "2614def98c9790b1500fd0d1486f32afba99eacd042106450e054be966faa915",
       "manifest_sha256": "9e2684c3b0cb32011f5304bc997764ec48bc1872f81cbc57aa333063fa8ddc93",
       "python": "3.12.16",
       "dependencies": {
         "iced-x86": "1.22.0",
+        "psutil": "7.2.2",
         "pyppmd": "1.3.1"
       },
       "platform": "Windows-11-10.0.26200-SP0",
@@ -403,18 +464,27 @@
           "-mx=9",
           "-m0=BCJ",
           "-m1=LZMA2"
-        ]
+        ],
+        "memory_sampling": {
+          "metric": "rss_sum_process_tree",
+          "interval_ms": 10
+        }
       }
     },
     "blc1": {
       "size": 3220673,
-      "encode_seconds": 106.47,
-      "decode_seconds": 2.72,
+      "encode_seconds": 112.61,
+      "decode_seconds": 2.81,
+      "encode_peak_rss_bytes": 356179968,
+      "decode_peak_rss_bytes": 217391104,
       "roundtrip_ok": true
     },
     "seven_zip": {
       "size": 3883637,
-      "encode_seconds": 0.68,
+      "encode_seconds": 0.69,
+      "decode_seconds": 0.13,
+      "encode_peak_rss_bytes": 126619648,
+      "decode_peak_rss_bytes": 20750336,
       "roundtrip_ok": true
     },
     "delta_pct": -17.071
@@ -426,17 +496,18 @@
     "split": "eval",
     "input_size": 7794672,
     "input_sha256": "2565e422748177dc53a47b780c5c66c4cb6d4a7bbf893f28c17b171f23874af1",
-    "cache_key": "e7d727012c20861f977fa7fc5feb72142c9c84c085756bf4230b16b7f780d671",
+    "cache_key": "a548cbe6527ff3eee1289dd2abb0deaed654d85e414558c4a8a8d300c5a4b102",
     "provenance": {
-      "schema": "blc1-benchmark-result/2",
-      "generated_at_utc": "2026-11-12T13:14:57.167296+00:00",
-      "codec_revision": "bfab5b8c60d5634ea6e1e1167be4277d73c65999",
+      "schema": "blc1-benchmark-result/3",
+      "generated_at_utc": "2026-11-13T08:10:58.396006+00:00",
+      "codec_revision": "6b826c04bd199f6f36fae086abb8f37bea7ebd9d",
       "working_tree_dirty": false,
-      "codec_source_sha256": "1261ffd213c4da944c1c7b0f407cf94bff042e01490a1273cec742fd5e51d7f2",
+      "codec_source_sha256": "2614def98c9790b1500fd0d1486f32afba99eacd042106450e054be966faa915",
       "manifest_sha256": "9e2684c3b0cb32011f5304bc997764ec48bc1872f81cbc57aa333063fa8ddc93",
       "python": "3.12.16",
       "dependencies": {
         "iced-x86": "1.22.0",
+        "psutil": "7.2.2",
         "pyppmd": "1.3.1"
       },
       "platform": "Windows-11-10.0.26200-SP0",
@@ -463,18 +534,27 @@
           "-mx=9",
           "-m0=BCJ",
           "-m1=LZMA2"
-        ]
+        ],
+        "memory_sampling": {
+          "metric": "rss_sum_process_tree",
+          "interval_ms": 10
+        }
       }
     },
     "blc1": {
       "size": 3061537,
-      "encode_seconds": 96.25,
-      "decode_seconds": 2.78,
+      "encode_seconds": 102.0,
+      "decode_seconds": 2.91,
+      "encode_peak_rss_bytes": 340566016,
+      "decode_peak_rss_bytes": 186277888,
       "roundtrip_ok": true
     },
     "seven_zip": {
       "size": 3665128,
-      "encode_seconds": 0.65,
+      "encode_seconds": 0.89,
+      "decode_seconds": 0.37,
+      "encode_peak_rss_bytes": 102592512,
+      "decode_peak_rss_bytes": 19689472,
       "roundtrip_ok": true
     },
     "delta_pct": -16.468
@@ -486,17 +566,18 @@
     "split": "eval",
     "input_size": 25190168,
     "input_sha256": "8a5e3407e5607d5df5e59eb521591b096e9b53c2421a87886b3b4405edeb16e0",
-    "cache_key": "abca31075ef31e0bc4f6a5322240c1c80b8125df671b3a9145a84cf5d1e28896",
+    "cache_key": "3ff97848929abe90f001d4e15a65a8b794d4752c4cfc9372c4021935b85ea797",
     "provenance": {
-      "schema": "blc1-benchmark-result/2",
-      "generated_at_utc": "2026-11-12T13:14:57.167296+00:00",
-      "codec_revision": "bfab5b8c60d5634ea6e1e1167be4277d73c65999",
+      "schema": "blc1-benchmark-result/3",
+      "generated_at_utc": "2026-11-13T08:10:58.396006+00:00",
+      "codec_revision": "6b826c04bd199f6f36fae086abb8f37bea7ebd9d",
       "working_tree_dirty": false,
-      "codec_source_sha256": "1261ffd213c4da944c1c7b0f407cf94bff042e01490a1273cec742fd5e51d7f2",
+      "codec_source_sha256": "2614def98c9790b1500fd0d1486f32afba99eacd042106450e054be966faa915",
       "manifest_sha256": "9e2684c3b0cb32011f5304bc997764ec48bc1872f81cbc57aa333063fa8ddc93",
       "python": "3.12.16",
       "dependencies": {
         "iced-x86": "1.22.0",
+        "psutil": "7.2.2",
         "pyppmd": "1.3.1"
       },
       "platform": "Windows-11-10.0.26200-SP0",
@@ -523,18 +604,27 @@
           "-mx=9",
           "-m0=BCJ",
           "-m1=LZMA2"
-        ]
+        ],
+        "memory_sampling": {
+          "metric": "rss_sum_process_tree",
+          "interval_ms": 10
+        }
       }
     },
     "blc1": {
       "size": 6216848,
-      "encode_seconds": 340.11,
-      "decode_seconds": 1.81,
+      "encode_seconds": 355.86,
+      "decode_seconds": 1.56,
+      "encode_peak_rss_bytes": 689876992,
+      "decode_peak_rss_bytes": 83050496,
       "roundtrip_ok": true
     },
     "seven_zip": {
       "size": 6496071,
-      "encode_seconds": 2.45,
+      "encode_seconds": 2.65,
+      "decode_seconds": 0.25,
+      "encode_peak_rss_bytes": 308015104,
+      "decode_peak_rss_bytes": 39968768,
       "roundtrip_ok": true
     },
     "delta_pct": -4.298
@@ -546,17 +636,18 @@
     "split": "train",
     "input_size": 85647872,
     "input_sha256": "acd80683e23151e93bbe0d6ffa74d26e542ec510332f630beecb9944f8d1a623",
-    "cache_key": "a489fb2a5bbd99314a9fa5262ac635a5adaa63f8642c6f1bad17d34dbbcfaed5",
+    "cache_key": "59f44294781983b872dd074d6a3b16b92a0c6cad79ce71b59ee6f691451f68f0",
     "provenance": {
-      "schema": "blc1-benchmark-result/2",
-      "generated_at_utc": "2026-11-12T13:14:57.167296+00:00",
-      "codec_revision": "bfab5b8c60d5634ea6e1e1167be4277d73c65999",
+      "schema": "blc1-benchmark-result/3",
+      "generated_at_utc": "2026-11-13T08:10:58.396006+00:00",
+      "codec_revision": "6b826c04bd199f6f36fae086abb8f37bea7ebd9d",
       "working_tree_dirty": false,
-      "codec_source_sha256": "1261ffd213c4da944c1c7b0f407cf94bff042e01490a1273cec742fd5e51d7f2",
+      "codec_source_sha256": "2614def98c9790b1500fd0d1486f32afba99eacd042106450e054be966faa915",
       "manifest_sha256": "9e2684c3b0cb32011f5304bc997764ec48bc1872f81cbc57aa333063fa8ddc93",
       "python": "3.12.16",
       "dependencies": {
         "iced-x86": "1.22.0",
+        "psutil": "7.2.2",
         "pyppmd": "1.3.1"
       },
       "platform": "Windows-11-10.0.26200-SP0",
@@ -583,18 +674,27 @@
           "-mx=9",
           "-m0=BCJ",
           "-m1=LZMA2"
-        ]
+        ],
+        "memory_sampling": {
+          "metric": "rss_sum_process_tree",
+          "interval_ms": 10
+        }
       }
     },
     "blc1": {
       "size": 17735730,
-      "encode_seconds": 1188.21,
-      "decode_seconds": 16.58,
+      "encode_seconds": 1237.06,
+      "decode_seconds": 16.84,
+      "encode_peak_rss_bytes": 1639448576,
+      "decode_peak_rss_bytes": 392691712,
       "roundtrip_ok": true
     },
     "seven_zip": {
       "size": 20401942,
-      "encode_seconds": 11.86,
+      "encode_seconds": 12.19,
+      "decode_seconds": 0.78,
+      "encode_peak_rss_bytes": 920715264,
+      "decode_peak_rss_bytes": 114348032,
       "roundtrip_ok": true
     },
     "delta_pct": -13.068

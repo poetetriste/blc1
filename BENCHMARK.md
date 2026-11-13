@@ -112,9 +112,27 @@ The combined number describes corpus coverage and is not a held-out claim.
 | HeidiSQL 12.22 | eval | pe-x64 | Delphi | 25,190,168 | 6,216,848 | 6,496,071 | -4.298% |
 | rclone 1.76.0 | train | pe-x64 | Go (gc) | 85,647,872 | 17,735,730 | 20,401,942 | -13.068% |
 
-Measured encoder wall time: BLC1 2076s total vs 7-Zip 17.9s. Timing is environment-specific and is reported, not used as a leadership claim.
+Measured encoder wall time: BLC1 2177s total vs 7-Zip 22.1s. Timing is environment-specific and is reported, not used as a leadership claim.
+Measured decoder wall time: BLC1 33.4s total vs 7-Zip 2.2s.
+Peak sampled process-tree RSS across files: BLC1 encode 1563.5 MiB, decode 374.5 MiB; 7-Zip encode 878.1 MiB, decode 109.1 MiB.
+RSS is the sum of the root process and descendants sampled every 10 ms.
 
-Provenance: codec revision `bfab5b8c60d5`, source fingerprint `1261ffd213c4…`, Python 3.12.16, 7-Zip 26.06 (`dc0493429fe2…`).
+### Resource measurements
+
+| Entry | BLC1 enc s | BLC1 dec s | BLC1 enc MiB | BLC1 dec MiB | 7-Zip enc s | 7-Zip dec s | 7-Zip enc MiB | 7-Zip dec MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 7-Zip 26.06 | 13.52 | 0.46 | 173.3 | 42.8 | 0.10 | 0.02 | 21.4 | 6.5 |
+| PuTTY 0.85 | 25.49 | 0.73 | 197.3 | 56.5 | 0.36 | 0.04 | 33.7 | 6.5 |
+| fd 10.5.2 | 59.44 | 1.55 | 244.6 | 102.2 | 3.32 | 0.34 | 58.7 | 12.9 |
+| ripgrep 15.2.0 | 64.46 | 1.70 | 252.0 | 153.3 | 0.47 | 0.06 | 67.2 | 13.1 |
+| bat 0.26.1 | 105.80 | 2.37 | 309.7 | 145.0 | 0.58 | 0.10 | 94.0 | 17.6 |
+| PeaZip 11.4.0 | 101.19 | 2.51 | 310.1 | 160.6 | 0.80 | 0.09 | 97.3 | 16.8 |
+| Notepad++ 8.9.9.1 | 102.00 | 2.91 | 324.8 | 177.6 | 0.89 | 0.37 | 97.8 | 18.8 |
+| Notepad++ 8.9.9.1 | 112.61 | 2.81 | 339.7 | 207.3 | 0.69 | 0.13 | 120.8 | 19.8 |
+| HeidiSQL 12.22 | 355.86 | 1.56 | 657.9 | 79.2 | 2.65 | 0.25 | 293.7 | 38.1 |
+| rclone 1.76.0 | 1237.06 | 16.84 | 1563.5 | 374.5 | 12.19 | 0.78 | 878.1 | 109.1 |
+
+Provenance: codec revision `6b826c04bd19`, source fingerprint `2614def98c97…`, Python 3.12.16, 7-Zip 26.06 (`dc0493429fe2…`).
 
 The section is regenerated only from a complete, provenance-verified result set
 by `python corpus/report.py --write`.
