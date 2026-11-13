@@ -1,0 +1,46 @@
+# XL memory profile
+
+BLC1's archive search is deterministic: changing the number of concurrent LZMA
+candidate encoders changes scheduling, not candidate settings or selection. This page
+records the measured memory-first profile on the largest public lite-corpus input.
+
+## Input and protocol
+
+- Input: `rclone-1.76.0-x86_64.exe`, 85,647,872 bytes.
+- Input SHA-256: `acd80683e23151e93bbe0d6ffa74d26e542ec510332f630beecb9944f8d1a623`.
+- Codec preset: 9; complete BLC1 archive and all adaptive candidates included.
+- Memory metric: maximum sum of resident memory for the encoder process and all of its
+  descendants, sampled every 10 ms.
+- Fast reference: the published, provenance-bound `--jobs 2` row in
+  `corpus/results/lite.json`.
+- Memory-first run: `--jobs 1`, followed by a full decode and SHA-256 verification.
+
+## Result
+
+| Policy | Archive bytes | Encode time | Encode peak RSS |
+|---|---:|---:|---:|
+| `--jobs 2` | 17,735,730 | 1,237.06 s | 1,563.5 MiB |
+| `--jobs 1` | 17,735,730 | 2,288.84 s | **885.9 MiB** |
+
+Serial candidate evaluation reduced measured encode peak RSS by **43.337%** while
+preserving the 17,735,730-byte result. Encode time increased by **85.023%**. The
+memory-first archive SHA-256 is
+`113f023df34fb5570995b19a59b5e647354bb9c58ef9e957e6bb5ecf71524218`.
+
+The restored file was 85,647,872 bytes and matched the pinned input SHA-256 exactly.
+With the decoder buffer-retention fix, that verification took 19.36 seconds and peaked
+at 358.8 MiB, 4.181% below the previously published 374.5 MiB decode peak.
+
+## Product policy
+
+The CLI now defaults to `--jobs auto`. Preset-9 inputs of at least 32 MiB use one
+candidate worker; other inputs keep the faster two-worker path. Explicit `--jobs 1`
+and `--jobs 2` overrides remain available, and the public speed benchmark stays pinned
+to two workers for historical comparability.
+
+This is a measured policy, not a hard operating-system memory limit. Python's
+[`lzma` documentation](https://docs.python.org/3/library/lzma.html) notes that a single
+preset-9 `LZMACompressor` can itself require up to roughly 800 MiB, while input, output,
+transform, and PPMd buffers add workload-dependent overhead. A hard cap would require a
+different block format or process-level admission control and would need its own
+compression-ratio evaluation.

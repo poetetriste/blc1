@@ -33,6 +33,13 @@ Get-FileHash restored.exe -Algorithm SHA256
 The decoder also verifies the digest stored in the archive. The two displayed hashes
 must match.
 
+The CLI defaults to `--jobs auto`: preset-9 inputs of at least 32 MiB use one LZMA
+candidate worker to avoid the near-doubling of encoder memory caused by concurrent
+search. Smaller inputs use two workers. Pass `--jobs 1` or `--jobs 2` when reproducing
+a specific resource profile; archive bytes are identical across these policies.
+Python's [`lzma` documentation](https://docs.python.org/3/library/lzma.html)
+notes that one preset-9 compressor object can require up to roughly 800 MiB.
+
 ## Produce the comparison archive
 
 With `7za.exe` from 7-Zip 26.06 on `PATH`:

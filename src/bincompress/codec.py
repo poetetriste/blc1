@@ -1094,6 +1094,8 @@ def decompress(archive: bytes) -> bytes:
 
     cursor = _HEADER.size
     decoded = bytearray()
+    decoded_size = 0
+    single_result: bytes | None = None
     for _ in range(segment_count):
         if cursor + _SEGMENT_HEADER.size > len(archive):
             raise FormatError("segment header is truncated")
@@ -1106,7 +1108,7 @@ def decompress(archive: bytes) -> bytes:
         end = cursor + name_size + payload_size
         if end > len(archive):
             raise FormatError("segment payload is truncated")
-        if expected_size > original_size - len(decoded):
+        if expected_size > original_size - decoded_size:
             raise FormatError("declared segment sizes exceed the original size")
         try:
             Method(method_value)
@@ -1124,13 +1126,19 @@ def decompress(archive: bytes) -> bytes:
             raise FormatError("invalid compressed segment") from error
         if len(part) != expected_size:
             raise IntegrityError("decoded segment size does not match")
-        decoded.extend(part)
+        decoded_size += len(part)
+        if segment_count == 1:
+            single_result = part
+        else:
+            decoded.extend(part)
+        del part
+        del payload
 
     if cursor != len(archive):
         raise FormatError("archive contains trailing bytes")
-    result = bytes(decoded)
-    if len(result) != original_size:
+    if decoded_size != original_size:
         raise IntegrityError("decoded file size does not match")
+    result = single_result if single_result is not None else bytes(decoded)
     if hashlib.sha256(result).digest() != digest:
         raise IntegrityError("decoded SHA-256 does not match")
     return result

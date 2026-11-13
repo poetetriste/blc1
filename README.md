@@ -61,7 +61,7 @@ py -3.12 -m venv .venv
 Compress and restore a file:
 
 ```powershell
-bincompress encode C:\path\to\input.exe output.blc1 --jobs 2
+bincompress encode C:\path\to\input.exe output.blc1
 bincompress decode output.blc1 restored.exe
 ```
 
@@ -71,10 +71,14 @@ Inspect which segments and streams consume the archive:
 bincompress profile C:\path\to\input.exe
 ```
 
-BLC1 refuses to overwrite an existing output path. The default `--jobs 2` mode evaluates
-two LZMA candidates concurrently for faster encoding. Use `--jobs 1` when minimizing peak
-memory matters more; both modes produce byte-identical archives. The encoder optimizes for
-archive size and can be slow because it evaluates multiple representations.
+BLC1 refuses to overwrite an existing output path. The default `--jobs auto` policy uses
+two LZMA candidate workers for ordinary inputs and one worker for preset-9 inputs of at
+least 32 MiB, where two encoders can otherwise require roughly twice the memory. Use
+`--jobs 1` or `--jobs 2` to override the policy. All three choices produce byte-identical
+archives; only encoding time and peak memory differ. The encoder optimizes for archive
+size and can be slow because it evaluates multiple representations.
+See the [XL memory profile](docs/XL_MEMORY.md) for the measured time/memory trade-off on
+the 85.6 MiB public `rclone` sample.
 
 ## Development
 

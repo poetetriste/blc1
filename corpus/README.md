@@ -20,8 +20,10 @@ The ratio-at-any-cost comparison against PAQ8PX and cmix is intentionally a
 separate track. See [`docs/MAXIMUM_RATIO.md`](../docs/MAXIMUM_RATIO.md); its
 results must not be merged into the practical BLC1 versus 7-Zip headline.
 
-The benchmark records and explicitly invokes BLC1 with `--jobs 2`. For local
-memory-constrained runs, the CLI also supports `--jobs 1`; archive bytes are identical.
+The benchmark records and explicitly invokes BLC1 with `--jobs 2`, preserving the
+published speed-oriented protocol. Interactive CLI use defaults to `--jobs auto`, which
+selects one worker for XL preset-9 inputs; explicit `--jobs 1/2` overrides remain
+available. Archive bytes are identical across these worker policies.
 
 Downloads land in `corpus/downloads/` (cache), extracted PE files in
 `corpus/files/`. Both directories are gitignored. MSI entries (7-Zip) need a

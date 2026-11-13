@@ -57,6 +57,15 @@ Every candidate pays its own framing cost during selection. The decoder rejects
 unknown methods, inconsistent lengths, truncated streams, trailing data where
 forbidden, and final SHA-256 mismatches. Declared original sizes bound decompression.
 
+## Resource policy
+
+Candidate concurrency changes only encoding time and peak memory, never archive bytes.
+The CLI uses two LZMA candidate workers for ordinary inputs. At preset 9 it switches to
+one worker for inputs of at least 32 MiB, avoiding two simultaneously resident high-memory
+match finders on XL binaries. Explicit `--jobs 1` and `--jobs 2` overrides support
+controlled resource benchmarks. The public corpus protocol remains pinned to two workers
+so historical timing evidence stays comparable.
+
 ## Non-goals for the current prototype
 
 - stable long-term archive compatibility;
