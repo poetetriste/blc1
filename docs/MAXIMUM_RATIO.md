@@ -36,9 +36,14 @@ has at least 32 GiB of RAM and enough uninterrupted runtime:
   --tool paq8px --mode maximum --only 7zip-x64
 ```
 
-cmix requires a locally built v21 executable. The reproducible build must use
-`-O3`, not `-Ofast -march=native`, because upstream warns that the latter can
-produce cross-machine floating-point incompatibilities.
+The pinned cmix v21 executable is built with portable LLVM-MinGW 20261104
+(LLVM 23.1.5, UCRT x86_64), archive SHA-256
+`552191b5754c49a5a20723276a6fc56541ea1922c4c50b7b669022333fc1b40f`.
+Compile every cmix source listed by its makefile with
+`-std=c++14 -O3 -Wall -static`. The resulting executable SHA-256 must be
+`6f839d5e89f1bff0d43700f089439cabca3a93797feaaf397e7a5fc220fa660c`.
+Do not use upstream's faster `-Ofast -march=native`: upstream warns that those
+flags can produce cross-machine floating-point incompatibilities.
 
 ```powershell
 .\.venv\Scripts\python.exe -m corpus.maxratio `

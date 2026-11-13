@@ -330,3 +330,15 @@ def test_cmix_rejects_nonmaximum_mode() -> None:
 
     with pytest.raises(maxratio.MaximumRatioError, match="only the maximum"):
         maxratio.tool_spec("cmix", "calibration")
+
+
+def test_cmix_build_is_portable_and_pinned() -> None:
+    """cmix provenance must name its deterministic native build recipe."""
+
+    spec = maxratio.tool_spec("cmix", "maximum")
+
+    assert spec.executable_sha256 == maxratio.CMIX_EXECUTABLE_SHA256
+    assert spec.build is not None
+    assert spec.build["flags"] == "-std=c++14 -O3 -Wall -static"
+    assert "-Ofast" not in spec.build["flags"]
+    assert "-march=native" not in spec.build["flags"]

@@ -28,6 +28,15 @@ CMIX_REVISION = "c443679c0773b8ae5b05423827804063d82ae7a8"
 PAQ8PX_RELEASE_SHA256 = (
     "f5be98bff57db88e0bf1dc4ab309a87ab7c48fa169cc21d2fb89dd8180162f1c"
 )
+PAQ8PX_EXECUTABLE_SHA256 = (
+    "4e530a62a69f7f5928f494d85492898ad21b43e3a2e9c2953a3307d5c5bb5ed4"
+)
+CMIX_EXECUTABLE_SHA256 = (
+    "6f839d5e89f1bff0d43700f089439cabca3a93797feaaf397e7a5fc220fa660c"
+)
+CMIX_TOOLCHAIN_SHA256 = (
+    "552191b5754c49a5a20723276a6fc56541ea1922c4c50b7b669022333fc1b40f"
+)
 
 
 class MaximumRatioError(RuntimeError):
@@ -44,7 +53,9 @@ class ToolSpec:
     source_url: str
     encode_arguments: tuple[str, ...]
     decode_arguments: tuple[str, ...]
+    executable_sha256: str
     distribution_sha256: str | None = None
+    build: dict[str, str] | None = None
 
 
 def tool_spec(name: str, mode: str) -> ToolSpec:
@@ -75,6 +86,7 @@ def tool_spec(name: str, mode: str) -> ToolSpec:
             source_url="https://github.com/hxim/paq8px",
             encode_arguments=encode,
             decode_arguments=("-d",),
+            executable_sha256=PAQ8PX_EXECUTABLE_SHA256,
             distribution_sha256=PAQ8PX_RELEASE_SHA256,
         )
     if name == "cmix":
@@ -87,6 +99,12 @@ def tool_spec(name: str, mode: str) -> ToolSpec:
             source_url="https://github.com/byronknoll/cmix",
             encode_arguments=("-c",),
             decode_arguments=("-d",),
+            executable_sha256=CMIX_EXECUTABLE_SHA256,
+            build={
+                "toolchain": "llvm-mingw 20261104 / LLVM 23.1.5 / UCRT x86_64",
+                "toolchain_sha256": CMIX_TOOLCHAIN_SHA256,
+                "flags": "-std=c++14 -O3 -Wall -static",
+            },
         )
     raise MaximumRatioError(f"unsupported maximum-ratio tool: {name}")
 
@@ -120,14 +138,20 @@ def inspect_tool(executable: Path, spec: ToolSpec) -> dict:
     if match is None or match.group(1) != spec.version:
         found = match.group(1) if match else "unknown"
         raise MaximumRatioError(f"{spec.name} {spec.version} required, found {found}")
+    executable_sha256 = benchmark.sha256_file(resolved)
+    if executable_sha256 != spec.executable_sha256:
+        raise MaximumRatioError(
+            f"unexpected {spec.name} executable SHA-256: {executable_sha256}"
+        )
     return {
         "name": spec.name,
         "version": spec.version,
         "revision": spec.revision,
         "source_url": spec.source_url,
         "executable_name": resolved.name,
-        "executable_sha256": benchmark.sha256_file(resolved),
+        "executable_sha256": executable_sha256,
         "distribution_sha256": spec.distribution_sha256,
+        "build": spec.build,
     }
 
 
