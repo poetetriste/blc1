@@ -11,21 +11,25 @@ records the measured memory-first profile on the largest public lite-corpus inpu
 - Codec preset: 9; complete BLC1 archive and all adaptive candidates included.
 - Memory metric: maximum sum of resident memory for the encoder process and all of its
   descendants, sampled every 10 ms.
-- Fast reference: the published, provenance-bound `--jobs 2` row in
-  `corpus/results/lite.json`.
+- Fast reference: a fresh `--jobs 2` control on clean commit `0dad88e`; the older
+  provenance-bound row remains in `corpus/results/lite.json`.
 - Memory-first run: `--jobs 1`, followed by a full decode and SHA-256 verification.
 
 ## Result
 
 | Policy | Archive bytes | Encode time | Encode peak RSS |
 |---|---:|---:|---:|
-| `--jobs 2` | 17,735,730 | 1,237.06 s | 1,563.5 MiB |
+| `--jobs 2` | 17,735,730 | 1,257.22 s | 1,564.4 MiB |
 | `--jobs 1` | 17,735,730 | 2,288.84 s | **885.9 MiB** |
 
-Serial candidate evaluation reduced measured encode peak RSS by **43.337%** while
-preserving the 17,735,730-byte result. Encode time increased by **85.023%**. The
-memory-first archive SHA-256 is
+Serial candidate evaluation reduced measured encode peak RSS by **43.370%** while
+preserving the 17,735,730-byte result. Encode time increased by **82.056%**. Both
+worker policies produced the identical complete archive SHA-256
 `113f023df34fb5570995b19a59b5e647354bb9c58ef9e957e6bb5ecf71524218`.
+
+The older published two-worker row measured 1,237.06 seconds and 1,563.5 MiB. Its
+close agreement with the fresh control provides a historical cross-check without
+rewriting the provenance-bound public result.
 
 The restored file was 85,647,872 bytes and matched the pinned input SHA-256 exactly.
 With the decoder buffer-retention fix, that verification took 19.36 seconds and peaked
