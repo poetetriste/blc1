@@ -8,8 +8,11 @@ import pytest
 
 from bincompress.codec import (
     Method,
+    _compress_best_context,
     _compress_pointer_section,
+    _compress_tuned_bcj,
     _compress_tuned_lzma,
+    _compress_with,
     _compress_x86_instructions,
     _compress_x86_multiplexed,
     _ConstantTransform,
@@ -17,6 +20,7 @@ from bincompress.codec import (
     _decompress_with,
     _decompress_x86_instructions,
     _decompress_x86_multiplexed,
+    _instruction_filters,
     _inverse_transform_words,
     _transform_words,
     compress,
@@ -67,6 +71,47 @@ def test_lzma_worker_modes_are_byte_identical() -> None:
     assert _compress_tuned_lzma(source, 9, jobs=1) == _compress_tuned_lzma(
         source, 9, jobs=2
     )
+
+
+def test_known_default_bcj_context_preserves_tuned_payload() -> None:
+    """Reusing the standard BCJ candidate cannot change exhaustive selection."""
+
+    source = bytes(range(256)) * 8 + b"\xe8\x01\x00\x00\x00" * 256
+    default_payload = _compress_with(Method.X86_LZMA2, source, 0)
+
+    assert _compress_tuned_bcj(
+        source, 0, jobs=1, default_payload=default_payload
+    ) == _compress_tuned_bcj(source, 0, jobs=1)
+
+
+def test_known_context_is_not_recompressed(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A seeded exhaustive search must evaluate every other context exactly once."""
+
+    calls: list[tuple[int, int]] = []
+
+    def fake_compress(
+        data: bytes, *, format: int, filters: list[dict[str, int]]
+    ) -> bytes:
+        del data, format
+        settings = filters[-1]
+        calls.append((settings["lc"], settings["pb"]))
+        return b"candidate"
+
+    monkeypatch.setattr("bincompress.codec.lzma.compress", fake_compress)
+
+    winner = _compress_best_context(
+        b"payload",
+        0,
+        _instruction_filters,
+        jobs=1,
+        known_context=(3, 2, b""),
+    )
+
+    assert winner == (3, 2, b"")
+    assert len(calls) == 24
+    assert (3, 2) not in calls
 
 
 def test_truncated_archive_is_rejected() -> None:
@@ -200,6 +245,22 @@ def test_constant_transforms_are_reversible(
     transformed = _transform_words(source, width, transform)
     assert len(transformed) == len(source)
     assert _inverse_transform_words(transformed, width, transform) == source
+
+
+def test_one_byte_transpose_candidates_are_exact_duplicates() -> None:
+    """Width-one transpose variants are identical to their earlier tie winners."""
+
+    source = bytes(range(256)) * 4
+
+    assert _transform_words(source, 1, _ConstantTransform.RAW) == _transform_words(
+        source, 1, _ConstantTransform.TRANSPOSE
+    )
+    assert _transform_words(source, 1, _ConstantTransform.DELTA) == _transform_words(
+        source, 1, _ConstantTransform.DELTA_TRANSPOSE
+    )
+    assert _transform_words(source, 1, _ConstantTransform.XOR) == _transform_words(
+        source, 1, _ConstantTransform.XOR_TRANSPOSE
+    )
 
 
 @pytest.mark.parametrize(
