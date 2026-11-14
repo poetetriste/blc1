@@ -35,6 +35,29 @@ The restored file was 85,647,872 bytes and matched the pinned input SHA-256 exac
 With the decoder buffer-retention fix, that verification took 19.36 seconds and peaked
 at 358.8 MiB, 4.181% below the previously published 374.5 MiB decode peak.
 
+## Exact-output speed pass
+
+Commit `732e63a` removes repeated work from the encoder without changing its search
+space: it reuses the already-produced default BCJ candidate, shares one parsed x86
+instruction stream between eligible encoders, and skips byte-identical width-one
+constant transforms. The full `--jobs 1` XL control was repeated using the protocol
+above.
+
+| Revision | Archive bytes | Archive SHA-256 | Encode time | Encode peak RSS |
+|---|---:|---|---:|---:|
+| `0dad88e` baseline | 17,735,730 | `113f023d…f71524218` | 2,288.84 s | 885.9 MiB |
+| `732e63a` exact-output pass | 17,735,730 | `113f023d…f71524218` | **2,046.11 s** | **872.7 MiB** |
+
+The resulting archive is byte-for-byte identical to the baseline (full SHA-256:
+`113f023df34fb5570995b19a59b5e647354bb9c58ef9e957e6bb5ecf71524218`). The pass
+reduced XL encode time by **10.605%** (242.73 seconds) and peak RSS by **1.496%**
+(13.25 MiB), with no change to compression ratio or decoder compatibility.
+
+The new archive decoded in 16.98 seconds, peaked at 366.4 MiB, and restored all
+85,647,872 bytes with the pinned input SHA-256 exactly. Decode memory is
+workload-sensitive; this is a separate fresh run, not a replacement for the earlier
+decoder-retention control above.
+
 ## Product policy
 
 The CLI now defaults to `--jobs auto`. Preset-9 inputs of at least 32 MiB use one
