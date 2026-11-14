@@ -32,6 +32,9 @@ locally assembled, and not fully redistributable. See [the full benchmark](BENCH
 for per-file results, exact settings, and limitations, and
 [the reproduction guide](docs/REPRODUCING.md) for the publication bar.
 
+The current pre-release is **0.1.0rc1**. Its scope, verification record, and known
+limitations are in the [release notes](docs/RELEASE_NOTES.md).
+
 ## Why it compresses
 
 - Defensive PE parsing preserves headers, sections, gaps, and overlays.
